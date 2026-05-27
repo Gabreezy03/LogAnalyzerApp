@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<ScrollPane fitToWidth="true"
+            xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.loganalyzer.controller.SettingsTabController"
+            style="-fx-background-color: #F0F2F5; -fx-background: #F0F2F5;">
+    <VBox spacing="16" style="-fx-background-color: #F0F2F5;">
+        <padding><Insets top="20" right="24" bottom="20" left="24"/></padding>
+
+        <!-- THRESHOLDS -->
+        <VBox styleClass="card" spacing="12">
+            <Label text="Custom Thresholds" style="-fx-font-size: 14; -fx-font-weight: bold; -fx-text-fill: #1E293B;"/>
+            <Label text="Add or remove threshold values (in seconds) used for analysis:" style="-fx-font-size: 12; -fx-text-fill: #64748B;"/>
+            <HBox spacing="12">
+                <ListView fx:id="thresholdList" prefHeight="180" HBox.hgrow="ALWAYS"/>
+                <VBox spacing="8" alignment="TOP_CENTER">
+                    <TextField fx:id="newThresholdField" promptText="e.g. 45" prefWidth="100"/>
+                    <Button text="Add" onAction="#onAddThreshold" styleClass="btn-success" prefWidth="100"/>
+                    <Button text="Remove" onAction="#onRemoveThreshold" styleClass="btn-danger" prefWidth="100"/>
+                </VBox>
+            </HBox>
+            <Label fx:id="thresholdErrorLabel" text="" style="-fx-text-fill: #DC2626; -fx-font-size: 11;"/>
+        </VBox>
+
+        <!-- APPEARANCE -->
+        <VBox styleClass="card" spacing="12">
+            <Label text="Appearance" style="-fx-font-size: 14; -fx-font-weight: bold; -fx-text-fill: #1E293B;"/>
+            <HBox spacing="16" alignment="CENTER_LEFT">
+                <CheckBox fx:id="darkModeCheck" text="Dark Mode" onAction="#onDarkModeToggle"/>
+                <CheckBox fx:id="alwaysOnTopCheck" text="Always on Top" onAction="#onAlwaysOnTopToggle"/>
+            </HBox>
+        </VBox>
+
+        <!-- LIVE MONITOR -->
+        <VBox styleClass="card" spacing="12">
+            <Label text="Live Monitor" style="-fx-font-size: 14; -fx-font-weight: bold; -fx-text-fill: #1E293B;"/>
+            <HBox spacing="12" alignment="CENTER_LEFT">
+                <Label text="Poll interval (seconds):"/>
+                <Slider fx:id="pollIntervalSlider" min="1" max="10" value="2" majorTickUnit="1" minorTickCount="0"
+                        snapToTicks="true" showTickLabels="true" showTickMarks="true" prefWidth="200"/>
+                <Label fx:id="pollIntervalLabel" text="2s"/>
+            </HBox>
+            <CheckBox fx:id="autoScrollCheck" text="Auto-scroll to latest in live mode"/>
+        </VBox>
+
+        <!-- SESSION HISTORY -->
+        <VBox styleClass="card" spacing="12">
+            <Label text="Session History" style="-fx-font-size: 14; -fx-font-weight: bold; -fx-text-fill: #1E293B;"/>
+            <Label text="Double-click an entry to re-open the file:" style="-fx-font-size: 12; -fx-text-fill: #64748B;"/>
+            <ListView fx:id="historyList" prefHeight="180"/>
+            <Button text="Clear History" styleClass="btn-danger" onAction="#onClearHistory" prefWidth="140"/>
+        </VBox>
+
+        <!-- COLUMN PERSISTENCE -->
+        <VBox styleClass="card" spacing="12">
+            <Label text="Table Columns" style="-fx-font-size: 14; -fx-font-weight: bold; -fx-text-fill: #1E293B;"/>
+            <HBox spacing="12" alignment="CENTER_LEFT">
+                <CheckBox fx:id="columnPersistCheck" text="Remember column widths"/>
+                <Button text="Reset to Defaults" onAction="#onResetColumns" styleClass="btn-primary"/>
+            </HBox>
+        </VBox>
+
+        <!-- EMAIL SETTINGS -->
+        <VBox styleClass="card" spacing="12">
+            <Label text="Email / SMTP Settings" style="-fx-font-size: 14; -fx-font-weight: bold; -fx-text-fill: #1E293B;"/>
+            <Label text="Configure SMTP to send analysis reports by email." style="-fx-font-size: 12; -fx-text-fill: #64748B;"/>
+
+            <GridPane hgap="12" vgap="10">
+                <columnConstraints>
+                    <ColumnConstraints minWidth="120" prefWidth="140"/>
+                    <ColumnConstraints hgrow="ALWAYS"/>
+                    <ColumnConstraints minWidth="60" prefWidth="80"/>
+                    <ColumnConstraints hgrow="SOMETIMES" prefWidth="120"/>
+                </columnConstraints>
+
+                <Label text="SMTP Host:" GridPane.columnIndex="0" GridPane.rowIndex="0" style="-fx-font-size: 12;"/>
+                <TextField fx:id="smtpHostField" promptText="smtp.gmail.com"
+                           GridPane.columnIndex="1" GridPane.rowIndex="0" maxWidth="Infinity"/>
+                <Label text="Port:" GridPane.columnIndex="2" GridPane.rowIndex="0" style="-fx-font-size: 12;"/>
+                <TextField fx:id="smtpPortField" promptText="587"
+                           GridPane.columnIndex="3" GridPane.rowIndex="0"/>
+
+                <Label text="Username:" GridPane.columnIndex="0" GridPane.rowIndex="1" style="-fx-font-size: 12;"/>
+                <TextField fx:id="smtpUserField" promptText="you@example.com"
+                           GridPane.columnIndex="1" GridPane.rowIndex="1" maxWidth="Infinity"/>
+                <Label text="Password:" GridPane.columnIndex="2" GridPane.rowIndex="1" style="-fx-font-size: 12;"/>
+                <PasswordField fx:id="smtpPasswordField" promptText="••••••••"
+                               GridPane.columnIndex="3" GridPane.rowIndex="1"/>
+
+                <Label text="To:" GridPane.columnIndex="0" GridPane.rowIndex="2" style="-fx-font-size: 12;"/>
+                <TextField fx:id="emailToField" promptText="recipient@example.com"
+                           GridPane.columnIndex="1" GridPane.rowIndex="2" maxWidth="Infinity"
+                           GridPane.columnSpan="3"/>
+
+                <Label text="CC:" GridPane.columnIndex="0" GridPane.rowIndex="3" style="-fx-font-size: 12;"/>
+                <TextField fx:id="emailCcField" promptText="cc@example.com (optional, comma-separated)"
+                           GridPane.columnIndex="1" GridPane.rowIndex="3" maxWidth="Infinity"
+                           GridPane.columnSpan="3"/>
+            </GridPane>
+
+            <HBox spacing="16" alignment="CENTER_LEFT">
+                <CheckBox fx:id="emailSslCheck" text="Use SSL/TLS (port 465)" onAction="#onEmailSslToggle"/>
+                <Label text="Uncheck for STARTTLS (port 587)" style="-fx-font-size: 11; -fx-text-fill: #94A3B8;"/>
+            </HBox>
+
+            <HBox spacing="10" alignment="CENTER_LEFT">
+                <Button text="Save Settings" styleClass="btn-primary" onAction="#onSaveEmailSettings" prefWidth="130"/>
+                <Button text="Test Connection" styleClass="btn-success" onAction="#onTestEmail" prefWidth="140"/>
+                <Button text="Send Report Now" onAction="#onSendEmailReport" prefWidth="150"
+                        style="-fx-background-color: #7C3AED; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 6;"/>
+            </HBox>
+            <Label fx:id="emailStatusLabel" text="" wrapText="true"
+                   style="-fx-font-size: 11; -fx-text-fill: #475569;"/>
+        </VBox>
+
+        <!-- SCHEDULED EMAIL REPORTS -->
+        <VBox styleClass="card" spacing="12">
+            <Label text="Scheduled Email Reports" style="-fx-font-size: 14; -fx-font-weight: bold; -fx-text-fill: #1E293B;"/>
+            <Label text="Automatically email an analysis report at a fixed interval while the app is open."
+                   style="-fx-font-size: 12; -fx-text-fill: #64748B;" wrapText="true"/>
+            <HBox spacing="16" alignment="CENTER_LEFT">
+                <CheckBox fx:id="emailScheduleCheck" text="Enable scheduled reports" onAction="#onEmailScheduleToggle"/>
+            </HBox>
+            <HBox spacing="12" alignment="CENTER_LEFT">
+                <Label text="Every" style="-fx-font-size: 12;"/>
+                <Spinner fx:id="emailScheduleSpinner" min="1" max="168" initialValue="6" prefWidth="80"
+                         editable="true"/>
+                <Label text="hour(s)" style="-fx-font-size: 12;"/>
+            </HBox>
+            <Label fx:id="scheduleStatusLabel" text="Scheduled reports are disabled."
+                   style="-fx-font-size: 11; -fx-text-fill: #64748B;"/>
+        </VBox>
+
+    </VBox>
+</ScrollPane>

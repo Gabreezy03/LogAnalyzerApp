@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns="http://javafx.com/javafx/21"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.loganalyzer.controller.MultiFileTabController"
+      spacing="12" style="-fx-background-color: #F0F2F5;">
+    <padding><Insets top="20" right="24" bottom="20" left="24"/></padding>
+
+    <!-- MODE SELECTOR -->
+    <HBox spacing="0" styleClass="card">
+        <ToggleButton fx:id="compareModeBtn" text="Compare Files" prefWidth="160" prefHeight="36" onAction="#onModeSelected"/>
+        <ToggleButton fx:id="mergeModeBtn" text="Merge Files" prefWidth="160" prefHeight="36" onAction="#onModeSelected"/>
+        <ToggleButton fx:id="watchModeBtn" text="Folder Watch" prefWidth="160" prefHeight="36" onAction="#onModeSelected"/>
+    </HBox>
+
+    <!-- COMPARE PANE -->
+    <VBox fx:id="comparePane" spacing="12">
+        <HBox spacing="16">
+            <VBox styleClass="card" HBox.hgrow="ALWAYS" spacing="10">
+                <Label text="File A" style="-fx-font-weight: bold; -fx-font-size: 13;"/>
+                <HBox spacing="8">
+                    <TextField fx:id="fileAPathField" promptText="Select file A..." HBox.hgrow="ALWAYS" editable="false"/>
+                    <Button text="Browse" onAction="#onBrowseFileA" styleClass="btn-primary"/>
+                </HBox>
+                <Label fx:id="fileAStatsLabel" text="" wrapText="true" style="-fx-font-size: 12;"/>
+            </VBox>
+            <VBox styleClass="card" HBox.hgrow="ALWAYS" spacing="10">
+                <Label text="File B" style="-fx-font-weight: bold; -fx-font-size: 13;"/>
+                <HBox spacing="8">
+                    <TextField fx:id="fileBPathField" promptText="Select file B..." HBox.hgrow="ALWAYS" editable="false"/>
+                    <Button text="Browse" onAction="#onBrowseFileB" styleClass="btn-primary"/>
+                </HBox>
+                <Label fx:id="fileBStatsLabel" text="" wrapText="true" style="-fx-font-size: 12;"/>
+            </VBox>
+        </HBox>
+        <Button text="Compare Both Files" styleClass="btn-success" onAction="#onCompareFiles" prefHeight="38"/>
+        <Label fx:id="compareResultLabel" text="" wrapText="true" style="-fx-font-size: 12;"/>
+    </VBox>
+
+    <!-- MERGE PANE -->
+    <VBox fx:id="mergePane" spacing="12" managed="false" visible="false">
+        <Label text="Select files to merge:" style="-fx-font-size: 13;"/>
+        <HBox spacing="12">
+            <ListView fx:id="mergeFileList" VBox.vgrow="ALWAYS" prefHeight="200" HBox.hgrow="ALWAYS"/>
+            <VBox spacing="8">
+                <Button text="Add File" onAction="#onAddMergeFile" styleClass="btn-primary" prefWidth="120"/>
+                <Button text="Remove" onAction="#onRemoveMergeFile" styleClass="btn-danger" prefWidth="120"/>
+            </VBox>
+        </HBox>
+        <Button text="Merge &amp; Analyze" styleClass="btn-success" onAction="#onMergeAndAnalyze" prefHeight="38"/>
+        <Label fx:id="mergeStatusLabel" text="" style="-fx-font-size: 12;"/>
+    </VBox>
+
+    <!-- FOLDER WATCH PANE -->
+    <VBox fx:id="folderWatchPane" spacing="12" managed="false" visible="false">
+        <Label text="Watch folder for new/updated .log files:" style="-fx-font-size: 13;"/>
+        <HBox spacing="8">
+            <TextField fx:id="watchFolderField" promptText="Select folder to watch..." HBox.hgrow="ALWAYS" editable="false"/>
+            <Button text="Browse" onAction="#onBrowseWatchFolder" styleClass="btn-primary"/>
+        </HBox>
+        <HBox spacing="8">
+            <Button fx:id="startWatchButton" text="Start Watching" styleClass="btn-success" onAction="#onToggleWatch" prefHeight="36"/>
+            <Label fx:id="watchStatusLabel" text="" style="-fx-font-size: 12; -fx-text-fill: #475569;"/>
+        </HBox>
+        <TextArea fx:id="watchLogArea" prefHeight="200" editable="false" wrapText="true"
+                  style="-fx-font-family: monospace; -fx-font-size: 11;"/>
+    </VBox>
+</VBox>

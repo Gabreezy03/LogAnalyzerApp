@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<ScrollPane fitToWidth="true"
+            xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.loganalyzer.controller.ExportTabController"
+            style="-fx-background-color: #F0F2F5; -fx-background: #F0F2F5;">
+    <VBox spacing="16" style="-fx-background-color: #F0F2F5;">
+        <padding><Insets top="20" right="24" bottom="20" left="24"/></padding>
+
+        <!-- MANUAL EXPORT -->
+        <VBox styleClass="card" spacing="12">
+            <Label text="Manual Export" style="-fx-font-size: 14; -fx-font-weight: bold; -fx-text-fill: #1E293B;"/>
+            <HBox spacing="12">
+                <Button fx:id="csvExportButton" text="Export CSV" styleClass="btn-primary" onAction="#onExportCsv" prefHeight="38" prefWidth="160"/>
+                <Button fx:id="excelExportButton" text="Export Excel (.xlsx)" styleClass="btn-primary" onAction="#onExportExcel" prefHeight="38" prefWidth="180"/>
+                <Button fx:id="pdfExportButton" text="Export PDF Report" styleClass="btn-primary" onAction="#onExportPdf" prefHeight="38" prefWidth="180"/>
+            </HBox>
+            <Label fx:id="exportStatusLabel" text="" style="-fx-font-size: 12; -fx-text-fill: #475569;"/>
+        </VBox>
+
+        <!-- EMAIL -->
+        <VBox styleClass="card" spacing="12">
+            <Label text="Email Report" style="-fx-font-size: 14; -fx-font-weight: bold; -fx-text-fill: #1E293B;"/>
+            <GridPane hgap="12" vgap="8">
+                <Label text="SMTP Host:" GridPane.columnIndex="0" GridPane.rowIndex="0"/>
+                <TextField fx:id="smtpHostField" promptText="smtp.example.com" prefWidth="260" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
+                <Label text="SMTP Port:" GridPane.columnIndex="0" GridPane.rowIndex="1"/>
+                <TextField fx:id="smtpPortField" text="587" prefWidth="80" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+                <Label text="Username:" GridPane.columnIndex="0" GridPane.rowIndex="2"/>
+                <TextField fx:id="smtpUserField" promptText="your@email.com" prefWidth="260" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
+                <Label text="Password:" GridPane.columnIndex="0" GridPane.rowIndex="3"/>
+                <PasswordField fx:id="smtpPasswordField" prefWidth="260" GridPane.columnIndex="1" GridPane.rowIndex="3"/>
+                <Label text="Send To:" GridPane.columnIndex="0" GridPane.rowIndex="4"/>
+                <TextField fx:id="emailToField" promptText="recipient@email.com" prefWidth="260" GridPane.columnIndex="1" GridPane.rowIndex="4"/>
+            </GridPane>
+            <Button text="Send Email Report" styleClass="btn-success" onAction="#onSendEmail" prefHeight="38"/>
+            <Label fx:id="emailStatusLabel" text="" style="-fx-font-size: 12;"/>
+        </VBox>
+
+        <!-- AUTO EXPORT -->
+        <VBox styleClass="card" spacing="12">
+            <Label text="Auto Export" style="-fx-font-size: 14; -fx-font-weight: bold; -fx-text-fill: #1E293B;"/>
+            <HBox spacing="8" alignment="CENTER_LEFT">
+                <TextField fx:id="autoExportPathField" promptText="Output folder..." HBox.hgrow="ALWAYS" editable="false"/>
+                <Button text="Browse" onAction="#onBrowseAutoExportPath" styleClass="btn-primary"/>
+            </HBox>
+            <HBox spacing="16" alignment="CENTER_LEFT">
+                <Label text="Export every:"/>
+                <Spinner fx:id="autoExportIntervalSpinner" prefWidth="80" min="1" max="24" initialValue="1" editable="true"/>
+                <Label text="hour(s)"/>
+                <CheckBox fx:id="autoExportCheckBox" text="Enable auto-export" onAction="#onAutoExportToggle"/>
+            </HBox>
+            <Label fx:id="nextExportLabel" text="" style="-fx-font-size: 12; -fx-text-fill: #475569;"/>
+        </VBox>
+    </VBox>
+</ScrollPane>

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns="http://javafx.com/javafx/21"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.loganalyzer.controller.SearchTabController"
+      spacing="12" style="-fx-background-color: #F0F2F5;">
+    <padding><Insets top="20" right="24" bottom="20" left="24"/></padding>
+
+    <!-- FILTER CARD -->
+    <VBox styleClass="card" spacing="10">
+        <Label text="Filter Transactions" style="-fx-font-size: 14; -fx-font-weight: bold; -fx-text-fill: #1E293B;"/>
+        <HBox spacing="10" alignment="CENTER_LEFT">
+            <TextField fx:id="idSearchField" promptText="Transaction ID..." prefWidth="180"/>
+            <Label text="Min (s):"/>
+            <Spinner fx:id="minDurationSpinner" prefWidth="80" min="0" max="99999" initialValue="0" editable="true"/>
+            <Label text="Max (s):"/>
+            <Spinner fx:id="maxDurationSpinner" prefWidth="80" min="0" max="99999" initialValue="99999" editable="true"/>
+            <Label text="From:"/>
+            <TextField fx:id="timeFromField" promptText="HH:mm:ss" prefWidth="90"/>
+            <Label text="To:"/>
+            <TextField fx:id="timeToField" promptText="HH:mm:ss" prefWidth="90"/>
+            <CheckBox fx:id="regexCheckBox" text="Regex"/>
+            <Button text="Clear" onAction="#onClearFilters" styleClass="btn-primary"/>
+        </HBox>
+        <Label fx:id="regexErrorLabel" text="" style="-fx-text-fill: #DC2626; -fx-font-size: 11;"/>
+    </VBox>
+
+    <!-- MATCH COUNT -->
+    <Label fx:id="matchCountLabel" text="0 matches" style="-fx-text-fill: #475569; -fx-font-size: 12;"/>
+
+    <!-- RESULTS TABLE -->
+    <TableView fx:id="searchResultsTable" VBox.vgrow="ALWAYS">
+        <columns>
+            <TableColumn fx:id="sRankCol" text="Rank" prefWidth="60"/>
+            <TableColumn fx:id="sIdCol" text="Transaction ID" prefWidth="160"/>
+            <TableColumn fx:id="sDurationCol" text="Duration (s)" prefWidth="130"/>
+            <TableColumn fx:id="sStartCol" text="Start Time" prefWidth="140"/>
+            <TableColumn fx:id="sEndCol" text="End Time" prefWidth="140"/>
+        </columns>
+        <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/></columnResizePolicy>
+        <placeholder><Label text="No matching transactions" style="-fx-text-fill: #94A3B8;"/></placeholder>
+    </TableView>
+</VBox>

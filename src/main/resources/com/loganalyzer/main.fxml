@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.image.*?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.loganalyzer.controller.MainController"
+            stylesheets="@styles.css"
+            prefWidth="1200"
+            prefHeight="800">
+
+    <!-- ===== HEADER BAR ===== -->
+    <top>
+        <HBox styleClass="header-bar" alignment="CENTER_LEFT" spacing="16">
+            <!-- Logo -->
+            <ImageView fitHeight="44" preserveRatio="true" smooth="true">
+                <image>
+                    <Image url="@sxi_logo.png"/>
+                </image>
+            </ImageView>
+            <!-- Divider -->
+            <Region prefWidth="1" prefHeight="40"
+                    style="-fx-background-color: #475569;"/>
+            <VBox spacing="2" HBox.hgrow="ALWAYS">
+                <Label text="Log Analyzer Pro"
+                       style="-fx-text-fill: white; -fx-font-size: 22; -fx-font-weight: bold;" />
+                <Label text="Transaction Processing Time Analysis"
+                       style="-fx-text-fill: #94A3B8; -fx-font-size: 11;" />
+            </VBox>
+            <Label fx:id="liveIndicatorLabel" text=""
+                   style="-fx-text-fill: #EF4444; -fx-font-weight: bold; -fx-font-size: 13;" />
+            <Label fx:id="transactionCountLabel" text=""
+                   style="-fx-text-fill: #94A3B8; -fx-font-size: 12;" />
+            <CheckBox fx:id="darkModeToggle" text="Dark Mode"
+                      onAction="#onToggleDarkMode"
+                      style="-fx-text-fill: #CBD5E1; -fx-font-size: 12;" />
+            <CheckBox fx:id="alwaysOnTopCheck" text="Pin on Top"
+                      onAction="#onAlwaysOnTop"
+                      style="-fx-text-fill: #CBD5E1; -fx-font-size: 12;" />
+        </HBox>
+    </top>
+
+    <!-- ===== TAB PANE ===== -->
+    <center>
+        <TabPane fx:id="mainTabPane" tabClosingPolicy="UNAVAILABLE" styleClass="main-tab-pane">
+            <Tab fx:id="overviewTab" text="Overview" />
+            <Tab fx:id="chartsTab" text="Charts" />
+            <Tab fx:id="searchTab" text="Search" />
+            <Tab fx:id="alertsTab" text="Alerts" />
+            <Tab fx:id="multiFileTab" text="Multi-File" />
+            <Tab fx:id="monitorTab" text="Monitor" />
+            <Tab fx:id="exportTab" text="Export" />
+            <Tab fx:id="settingsTab" text="Settings" />
+        </TabPane>
+    </center>
+
+    <!-- ===== STATUS BAR + FOOTER ===== -->
+    <bottom>
+        <VBox>
+            <!-- Status bar -->
+            <HBox styleClass="status-bar" alignment="CENTER_LEFT" spacing="12">
+                <padding>
+                    <Insets top="6" right="16" bottom="6" left="16" />
+                </padding>
+                <Label fx:id="statusLabel" text="Ready"
+                       style="-fx-text-fill: #475569; -fx-font-size: 11;"
+                       HBox.hgrow="ALWAYS" maxWidth="Infinity" />
+                <Label fx:id="fileCountLabel" text=""
+                       style="-fx-text-fill: #64748B; -fx-font-size: 11;" />
+            </HBox>
+
+            <!-- Powered by footer -->
+            <HBox alignment="CENTER" spacing="8"
+                  style="-fx-background-color: #F8FAFC; -fx-border-color: #E2E8F0; -fx-border-width: 1 0 0 0;">
+                <padding><Insets top="6" right="16" bottom="6" left="16"/></padding>
+                <Label text="Powered by"
+                       style="-fx-text-fill: #94A3B8; -fx-font-size: 11;"/>
+                <ImageView fitHeight="22" preserveRatio="true" smooth="true">
+                    <image><Image url="@xlayer_logo.png"/></image>
+                </ImageView>
+            </HBox>
+        </VBox>
+    </bottom>
+
+</BorderPane>

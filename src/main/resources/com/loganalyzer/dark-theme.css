@@ -1,0 +1,249 @@
+/* Log Analyzer Pro - Dark Theme */
+
+.root {
+    -fx-background-color: #0F172A;
+    -fx-font-family: 'Segoe UI', Arial, sans-serif;
+}
+
+.header-bar {
+    -fx-background-color: #0A101F;
+}
+
+.status-bar {
+    -fx-background-color: #0A101F;
+    -fx-border-color: #1E293B;
+}
+
+.card {
+    -fx-background-color: #1E293B;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.5), 8, 0, 0, 2);
+}
+
+.label {
+    -fx-text-fill: #CBD5E1;
+}
+
+/* Tab pane */
+.main-tab-pane {
+    -fx-background-color: #0F172A;
+}
+
+.main-tab-pane .tab-header-area {
+    -fx-background-color: #0A101F;
+}
+
+.main-tab-pane .tab-header-area .tab-header-background {
+    -fx-background-color: #0A101F;
+}
+
+.main-tab-pane .tab {
+    -fx-background-color: #0A101F;
+}
+
+.main-tab-pane .tab .tab-label {
+    -fx-text-fill: #64748B;
+}
+
+.main-tab-pane .tab:selected {
+    -fx-background-color: #0F172A;
+}
+
+.main-tab-pane .tab:selected .tab-label {
+    -fx-text-fill: #F1F5F9;
+}
+
+/* Tables */
+.table-view {
+    -fx-background-color: transparent;
+    -fx-border-color: #334155;
+}
+
+.table-view .column-header-background {
+    -fx-background-color: #1E293B;
+}
+
+.table-view .column-header .label {
+    -fx-text-fill: #94A3B8;
+}
+
+.table-view .table-row-cell {
+    -fx-background-color: #1E293B;
+    -fx-border-color: transparent transparent #334155 transparent;
+}
+
+.table-view .table-row-cell:odd {
+    -fx-background-color: #172033;
+}
+
+.table-view .table-row-cell:selected {
+    -fx-background-color: #1D4ED8;
+}
+
+.table-view .table-row-cell:selected .table-cell {
+    -fx-text-fill: white;
+}
+
+.table-view .table-cell {
+    -fx-text-fill: #CBD5E1;
+}
+
+/* Text fields */
+.text-field {
+    -fx-background-color: #334155;
+    -fx-text-fill: #CBD5E1;
+    -fx-border-color: #475569;
+    -fx-prompt-text-fill: #64748B;
+}
+
+.text-field:focused {
+    -fx-border-color: #3B82F6;
+}
+
+/* Scroll pane */
+.scroll-pane {
+    -fx-background-color: #0F172A;
+    -fx-background: #0F172A;
+}
+
+.scroll-pane .viewport {
+    -fx-background-color: #0F172A;
+}
+
+.scroll-pane > .scroll-bar:vertical,
+.scroll-pane > .scroll-bar:horizontal {
+    -fx-background-color: #1E293B;
+}
+
+/* Spinner */
+.spinner {
+    -fx-background-color: #334155;
+    -fx-border-color: #475569;
+}
+
+.spinner .text-field {
+    -fx-background-color: #334155;
+    -fx-text-fill: #CBD5E1;
+}
+
+.spinner .increment-arrow-button,
+.spinner .decrement-arrow-button {
+    -fx-background-color: #475569;
+}
+
+/* Toggle button */
+.toggle-button {
+    -fx-background-color: #334155;
+    -fx-text-fill: #94A3B8;
+}
+
+.toggle-button:selected {
+    -fx-background-color: #1D4ED8;
+    -fx-text-fill: white;
+}
+
+.toggle-button:hover {
+    -fx-background-color: #475569;
+}
+
+/* List view */
+.list-view {
+    -fx-background-color: #1E293B;
+    -fx-border-color: #334155;
+}
+
+.list-cell {
+    -fx-background-color: #1E293B;
+    -fx-text-fill: #CBD5E1;
+}
+
+.list-cell:odd {
+    -fx-background-color: #172033;
+}
+
+.list-cell:selected {
+    -fx-background-color: #1D4ED8;
+    -fx-text-fill: white;
+}
+
+/* Titled pane */
+.titled-pane > .title {
+    -fx-background-color: #1E293B;
+}
+
+.titled-pane > .title > .text {
+    -fx-text-fill: #CBD5E1;
+}
+
+.titled-pane > *.content {
+    -fx-background-color: #172033;
+    -fx-border-color: #334155;
+}
+
+/* Buttons - keep primary/success/danger colors but adjust disabled state */
+.btn-primary:disabled {
+    -fx-background-color: #1E40AF;
+    -fx-opacity: 0.5;
+}
+
+.btn-success:disabled {
+    -fx-background-color: #166534;
+    -fx-opacity: 0.5;
+}
+
+/* Check box */
+.check-box {
+    -fx-text-fill: #CBD5E1;
+}
+
+.check-box .box {
+    -fx-background-color: #334155;
+    -fx-border-color: #475569;
+}
+
+.check-box:selected .box {
+    -fx-background-color: #2563EB;
+    -fx-border-color: #2563EB;
+}
+
+/* Slider */
+.slider .track {
+    -fx-background-color: #334155;
+}
+
+.slider .thumb {
+    -fx-background-color: #3B82F6;
+}
+
+/* Progress bar */
+.progress-bar-custom .track {
+    -fx-background-color: #334155;
+}
+
+/* Drop zone */
+.drop-zone {
+    -fx-border-color: #334155;
+    -fx-background-color: #172033;
+}
+
+.drop-zone-active {
+    -fx-border-color: #3B82F6;
+    -fx-background-color: #1E3A5F;
+}
+
+/* Password field */
+.password-field {
+    -fx-background-color: #334155;
+    -fx-text-fill: #CBD5E1;
+    -fx-border-color: #475569;
+}
+
+/* Text area */
+.text-area {
+    -fx-background-color: #1E293B;
+    -fx-text-fill: #CBD5E1;
+    -fx-border-color: #334155;
+}
+
+.text-area .content {
+    -fx-background-color: #1E293B;
+}

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<ScrollPane fitToWidth="true"
+            xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.loganalyzer.controller.ChartsTabController"
+            style="-fx-background-color: #F0F2F5; -fx-background: #F0F2F5;">
+    <VBox spacing="16" style="-fx-background-color: #F0F2F5;">
+        <padding><Insets top="20" right="24" bottom="20" left="24"/></padding>
+
+        <!-- ROW 1 -->
+        <HBox spacing="16">
+            <VBox styleClass="card" HBox.hgrow="ALWAYS" spacing="8">
+                <Label text="Threshold Breaches" style="-fx-font-size: 13; -fx-font-weight: bold; -fx-text-fill: #1E293B;"/>
+                <VBox fx:id="barChartContainer" prefHeight="300" minHeight="280"/>
+            </VBox>
+            <VBox styleClass="card" HBox.hgrow="ALWAYS" spacing="8">
+                <Label text="Response Time Scatter" style="-fx-font-size: 13; -fx-font-weight: bold; -fx-text-fill: #1E293B;"/>
+                <VBox fx:id="scatterContainer" prefHeight="300" minHeight="280"/>
+            </VBox>
+        </HBox>
+
+        <!-- ROW 2 -->
+        <HBox spacing="16">
+            <VBox styleClass="card" HBox.hgrow="ALWAYS" spacing="8">
+                <Label text="Response Time Distribution" style="-fx-font-size: 13; -fx-font-weight: bold; -fx-text-fill: #1E293B;"/>
+                <VBox fx:id="histogramContainer" prefHeight="300" minHeight="280"/>
+            </VBox>
+            <VBox styleClass="card" HBox.hgrow="ALWAYS" spacing="8">
+                <Label text="Live Sparkline (Last 60)" style="-fx-font-size: 13; -fx-font-weight: bold; -fx-text-fill: #1E293B;"/>
+                <VBox fx:id="sparklineContainer" prefHeight="300" minHeight="280"/>
+            </VBox>
+        </HBox>
+
+        <!-- CONTROLS -->
+        <VBox styleClass="card" spacing="10">
+            <HBox spacing="12" alignment="CENTER_LEFT">
+                <Label text="Moving Average Window:" style="-fx-font-size: 12;"/>
+                <Spinner fx:id="maWindowSpinner" prefWidth="80" min="2" max="100" initialValue="10" editable="true"/>
+                <Button text="Refresh Charts" styleClass="btn-primary" onAction="#onRefreshCharts"/>
+                <Label fx:id="chartStatusLabel" text="" style="-fx-text-fill: #94A3B8; -fx-font-size: 11;"/>
+            </HBox>
+        </VBox>
+    </VBox>
+</ScrollPane>

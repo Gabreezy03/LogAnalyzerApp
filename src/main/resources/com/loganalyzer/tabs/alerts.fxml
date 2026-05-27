@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns="http://javafx.com/javafx/21"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.loganalyzer.controller.AlertsTabController"
+      spacing="12" style="-fx-background-color: #F0F2F5;">
+    <padding><Insets top="20" right="24" bottom="20" left="24"/></padding>
+
+    <!-- CONFIG CARD -->
+    <VBox styleClass="card" spacing="10">
+        <Label text="Alert Configuration" style="-fx-font-size: 14; -fx-font-weight: bold; -fx-text-fill: #1E293B;"/>
+        <HBox spacing="16" alignment="CENTER_LEFT">
+            <Label text="Alert threshold (s):"/>
+            <Spinner fx:id="alertThresholdSpinner" prefWidth="90" min="0.1" max="3600" initialValue="30" editable="true"/>
+            <CheckBox fx:id="soundAlertCheck" text="Sound Alerts"/>
+            <CheckBox fx:id="desktopNotifCheck" text="Desktop Notifications"/>
+        </HBox>
+        <HBox spacing="16" alignment="CENTER_LEFT">
+            <Label text="Consecutive slow transactions:"/>
+            <Label fx:id="consecutiveLabel" text="0" style="-fx-font-size: 16; -fx-font-weight: bold; -fx-text-fill: #DC2626;"/>
+            <Button text="Clear Alerts" styleClass="btn-danger" onAction="#onClearAlerts"/>
+        </HBox>
+    </VBox>
+
+    <!-- ALERTS TABLE -->
+    <TableView fx:id="alertsTable" VBox.vgrow="ALWAYS">
+        <columns>
+            <TableColumn fx:id="alertTimeCol" text="Time" prefWidth="100"/>
+            <TableColumn fx:id="alertIdCol" text="Transaction ID" prefWidth="160"/>
+            <TableColumn fx:id="alertDurCol" text="Duration (s)" prefWidth="130"/>
+            <TableColumn fx:id="alertLevelCol" text="Level" prefWidth="100"/>
+        </columns>
+        <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/></columnResizePolicy>
+        <placeholder><Label text="No alerts" style="-fx-text-fill: #94A3B8;"/></placeholder>
+    </TableView>
+</VBox>

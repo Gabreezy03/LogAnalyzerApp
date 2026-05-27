@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<ScrollPane fitToWidth="true"
+            xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.loganalyzer.controller.MonitorTabController"
+            style="-fx-background-color: #F0F2F5; -fx-background: #F0F2F5;">
+    <VBox spacing="16" style="-fx-background-color: #F0F2F5;">
+        <padding><Insets top="20" right="24" bottom="20" left="24"/></padding>
+
+        <!-- HEADER -->
+        <VBox styleClass="card" spacing="8">
+            <Label text="Multi-Directory Monitor" style="-fx-font-size: 16; -fx-font-weight: bold; -fx-text-fill: #1E293B;"/>
+            <Label text="Watch multiple log directories simultaneously. Events appear in the log below."
+                   style="-fx-font-size: 12; -fx-text-fill: #64748B;" wrapText="true"/>
+            <HBox spacing="12" alignment="CENTER_LEFT">
+                <Button fx:id="startStopButton" text="Start Watching" onAction="#onStartStop"
+                        prefHeight="36" prefWidth="160"
+                        style="-fx-background-color: #16A34A; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 6;"/>
+                <Label fx:id="statusLabel" text="" style="-fx-text-fill: #475569; -fx-font-size: 12;" HBox.hgrow="ALWAYS"/>
+            </HBox>
+        </VBox>
+
+        <!-- DIRECTORIES -->
+        <HBox spacing="16">
+            <!-- Left: directory list + controls -->
+            <VBox styleClass="card" spacing="12" HBox.hgrow="ALWAYS" maxWidth="380">
+                <HBox alignment="CENTER_LEFT" spacing="8">
+                    <Label text="Watched Directories" style="-fx-font-size: 14; -fx-font-weight: bold; -fx-text-fill: #1E293B;" HBox.hgrow="ALWAYS"/>
+                    <Label fx:id="dirCountLabel" text="0 directories" style="-fx-text-fill: #64748B; -fx-font-size: 11;"/>
+                </HBox>
+                <ListView fx:id="dirList" prefHeight="260"
+                          style="-fx-font-size: 12; -fx-font-family: monospace;"/>
+                <HBox spacing="8">
+                    <Button text="Add Directory" styleClass="btn-primary" onAction="#onAddDirectory"
+                            prefWidth="140" prefHeight="32"/>
+                    <Button text="Remove" styleClass="btn-danger" onAction="#onRemoveDirectory"
+                            prefWidth="100" prefHeight="32"/>
+                </HBox>
+                <Label text="Tip: .log and .txt file changes are reported."
+                       style="-fx-font-size: 11; -fx-text-fill: #94A3B8;" wrapText="true"/>
+            </VBox>
+
+            <!-- Right: event log -->
+            <VBox styleClass="card" spacing="12" HBox.hgrow="ALWAYS">
+                <HBox alignment="CENTER_LEFT" spacing="8">
+                    <Label text="Event Log" style="-fx-font-size: 14; -fx-font-weight: bold; -fx-text-fill: #1E293B;" HBox.hgrow="ALWAYS"/>
+                    <Button text="Clear" onAction="#onClearLog" prefWidth="70" prefHeight="28"
+                            style="-fx-background-color: #E2E8F0; -fx-text-fill: #475569; -fx-background-radius: 4;"/>
+                </HBox>
+                <TextArea fx:id="eventLog" prefHeight="290"
+                          promptText="File change events will appear here once watching starts..."
+                          style="-fx-font-family: monospace; -fx-font-size: 12; -fx-background-color: #0F172A; -fx-text-fill: #22D3EE; -fx-border-color: #334155; -fx-border-radius: 4;"/>
+            </VBox>
+        </HBox>
+
+    </VBox>
+</ScrollPane>
