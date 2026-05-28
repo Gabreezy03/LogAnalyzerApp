@@ -19,6 +19,9 @@
                 <Button fx:id="startStopButton" text="Start Watching" onAction="#onStartStop"
                         prefHeight="36" prefWidth="160"
                         style="-fx-background-color: #16A34A; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 6;"/>
+                <Button text="Analyze Now" onAction="#onAnalyzeNow"
+                        prefHeight="36" prefWidth="130"
+                        style="-fx-background-color: #2563EB; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 6;"/>
                 <Label fx:id="statusLabel" text="" style="-fx-text-fill: #475569; -fx-font-size: 12;" HBox.hgrow="ALWAYS"/>
             </HBox>
         </VBox>

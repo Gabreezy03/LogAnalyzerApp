@@ -28,6 +28,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+// ScheduledFuture kept for pollerTask field
 
 public class MonitorTabController implements Initializable {
 
@@ -46,15 +47,24 @@ public class MonitorTabController implements Initializable {
     private static final DateTimeFormatter HH_MM_SS = DateTimeFormatter.ofPattern("HH:mm:ss");
     private static final String PREF_ROOT_PATH = "monitorRootPath";
 
-    // ── Auto-analysis debounce ────────────────────────────────────────────────────
-    /** Single-thread executor used purely to schedule debounced analysis tasks. */
-    private final ScheduledExecutorService debouncer = Executors.newSingleThreadScheduledExecutor(r -> {
-        Thread t = new Thread(r, "monitor-debounce");
+    // ── Auto-analysis polling ─────────────────────────────────────────────────────
+    /**
+     * Single-thread executor that polls every 3 s for pending changes.
+     * Using a fixed-rate poll instead of a reset-debounce so that a continuously-
+     * written log file (new lines arriving every few hundred ms) still triggers
+     * an analysis — a reset-debounce would never fire on such a file.
+     */
+    private final ScheduledExecutorService poller = Executors.newSingleThreadScheduledExecutor(r -> {
+        Thread t = new Thread(r, "monitor-poller");
         t.setDaemon(true);
         return t;
     });
-    private ScheduledFuture<?> pendingAnalysis;
+    private ScheduledFuture<?> pollerTask;
     private volatile File lastChangedFile;
+    /** Wall-clock ms when the most recent file-change event was received. */
+    private volatile long lastChangeMs = 0;
+    /** Wall-clock ms when the most recent auto-analysis was STARTED (not completed). */
+    private volatile long lastAnalyzedAtMs = 0;
     private final AtomicBoolean analysisRunning = new AtomicBoolean(false);
 
     @Override
@@ -241,51 +251,65 @@ public class MonitorTabController implements Initializable {
         for (String path : appState.watchedDirectories) {
             watchService.addDirectory(Path.of(path));
         }
-        statusLabel.setText("Watching " + appState.watchedDirectories.size() + " director" +
-                (appState.watchedDirectories.size() == 1 ? "y" : "ies") + "...");
+
+        // Start the analysis poller — checks every 3 s whether a new analysis is due
+        pollerTask = poller.scheduleWithFixedDelay(
+                this::pollAndMaybeAnalyze, 3, 3, TimeUnit.SECONDS);
+
+        int n = appState.watchedDirectories.size();
+        statusLabel.setText("Watching " + n + " director" + (n == 1 ? "y" : "ies") + "…");
     }
 
     private void stopWatching() {
+        if (pollerTask != null) { pollerTask.cancel(false); pollerTask = null; }
         watchService.stop();
         statusLabel.setText("Stopped.");
     }
 
     private void onFileChanged(Path dir, File file) {
+        // Record the change — the poller decides when to trigger analysis
+        lastChangedFile = file;
+        lastChangeMs = System.currentTimeMillis();
+
         Platform.runLater(() -> {
             String time = LocalTime.now().format(HH_MM_SS);
             appendLog("[" + time + "] Changed: " + file.getName() + "  in  " + dir);
             statusLabel.setText("Last event: " + file.getName() + " — " + time);
         });
+    }
 
-        // Track the most recently changed file for debounced analysis
-        lastChangedFile = file;
-
-        // Cancel any already-pending analysis and reschedule after 3 s of quiet.
-        // This prevents spawning a new analysis for every line appended to the log.
-        if (pendingAnalysis != null && !pendingAnalysis.isDone()) {
-            pendingAnalysis.cancel(false);
-        }
-        pendingAnalysis = debouncer.schedule(
-                () -> analyzeChangedFile(lastChangedFile), 3, TimeUnit.SECONDS);
+    /**
+     * Called by the poller every 3 s.  Triggers analysis when:
+     * <ul>
+     *   <li>A file has changed since the last analysis, AND</li>
+     *   <li>At least 1 s has elapsed since the most recent write (brief quiet window), OR</li>
+     *   <li>30 s have passed since the last analysis even if writes are still arriving.</li>
+     * </ul>
+     * This ensures an actively-written log (new lines every few hundred ms) still
+     * gets analysed regularly, whereas a reset-debounce would never fire.
+     */
+    private void pollAndMaybeAnalyze() {
+        if (lastChangedFile == null) return;
+        long now = System.currentTimeMillis();
+        boolean newChange      = lastChangeMs > lastAnalyzedAtMs;
+        boolean brieflyQuiet   = (now - lastChangeMs) >= 1_000;
+        boolean longOverdue    = (now - lastAnalyzedAtMs) >= 30_000 && newChange;
+        if (!newChange) return;
+        if (!brieflyQuiet && !longOverdue) return;
+        analyzeChangedFile(lastChangedFile);
     }
 
     /**
      * Runs a full analysis on {@code file} in the background, then pushes the
      * result into {@link AppState} so Charts, Overview and Alerts all update.
-     * <p>
-     * If an analysis is already running the new request is silently skipped —
-     * another debounce cycle will pick up any further changes.
+     * Skips silently if an analysis is already in flight (the poller will retry
+     * on the next cycle).
      */
     private void analyzeChangedFile(File file) {
         if (file == null || !file.exists()) return;
+        if (!analysisRunning.compareAndSet(false, true)) return; // already running
 
-        // Don't pile up concurrent analyses — skip if one is already in flight
-        if (!analysisRunning.compareAndSet(false, true)) {
-            Platform.runLater(() ->
-                appendLog("[" + LocalTime.now().format(HH_MM_SS)
-                        + "] Skipped — previous analysis still running."));
-            return;
-        }
+        lastAnalyzedAtMs = System.currentTimeMillis(); // mark started so we don't re-trigger immediately
 
         Platform.runLater(() -> {
             appendLog("[" + LocalTime.now().format(HH_MM_SS)
@@ -304,16 +328,21 @@ public class MonitorTabController implements Initializable {
         task.setOnSucceeded(e -> {
             analysisRunning.set(false);
             AnalysisResult result = task.getValue();
-            Platform.runLater(() -> {
-                // Push into shared state — Charts tab and Overview will auto-refresh
-                appState.currentResult.set(result);
-                appState.allTransactions.setAll(result.transactions);
+            // Push into shared AppState — Charts and Overview auto-refresh via their listeners
+            appState.currentResult.set(result);
+            appState.allTransactions.setAll(result.transactions);
 
-                String time = LocalTime.now().format(HH_MM_SS);
-                appendLog("[" + time + "] ✔ " + file.getName()
-                        + " — " + result.transactions.size() + " transactions"
-                        + " | " + result.errorLineCount + " errors"
-                        + " | " + String.format("%,d", result.totalLinesRead) + " lines");
+            String time = LocalTime.now().format(HH_MM_SS);
+            String summary = "[" + time + "] ✔ " + file.getName()
+                    + " — " + result.transactions.size() + " transactions"
+                    + " | " + result.errorLineCount + " errors"
+                    + " | " + String.format("%,d", result.totalLinesRead) + " lines";
+            if (result.transactions.isEmpty()) {
+                summary += "  (no matching log pattern found — check Overview tab for format details)";
+            }
+            final String logLine = summary;
+            Platform.runLater(() -> {
+                appendLog(logLine);
                 statusLabel.setText("Updated — " + result.transactions.size()
                         + " transactions from " + file.getName() + " at " + time);
             });
@@ -330,6 +359,31 @@ public class MonitorTabController implements Initializable {
         Thread t = new Thread(task, "monitor-analyzer");
         t.setDaemon(true);
         t.start();
+    }
+
+    /** Manually triggers an immediate analysis of the most recently changed (or any watched) file. */
+    @FXML
+    private void onAnalyzeNow() {
+        File target = lastChangedFile;
+        // If no file has changed yet, pick the first .log file from the watched directories
+        if (target == null) {
+            for (String dir : appState.watchedDirectories) {
+                File[] logs = new File(dir).listFiles(
+                        f -> f.isFile() && f.getName().toLowerCase().endsWith(".log"));
+                if (logs != null && logs.length > 0) {
+                    target = logs[0];
+                    break;
+                }
+            }
+        }
+        if (target == null) {
+            appendLog("[" + LocalTime.now().format(HH_MM_SS)
+                    + "] No log file found in watched directories.");
+            return;
+        }
+        lastChangedFile = target;
+        lastChangeMs = System.currentTimeMillis() - 5_000; // force quiet-window check to pass
+        analyzeChangedFile(target);
     }
 
     // ── UI helpers ────────────────────────────────────────────────────────────────
@@ -351,8 +405,8 @@ public class MonitorTabController implements Initializable {
     }
 
     public void shutdown() {
-        if (pendingAnalysis != null) pendingAnalysis.cancel(false);
-        debouncer.shutdownNow();
+        if (pollerTask != null) pollerTask.cancel(false);
+        poller.shutdownNow();
         if (watchService.isRunning()) watchService.stop();
     }
 }

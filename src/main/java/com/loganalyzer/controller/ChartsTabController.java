@@ -78,46 +78,56 @@ public class ChartsTabController implements Initializable {
         if (appState == null) return;
         AnalysisResult result = appState.currentResult.get();
         if (result == null) {
-            chartStatusLabel.setText("No data available. Run an analysis first.");
+            chartStatusLabel.setText("No data — run an analysis or start Monitor watching.");
             return;
         }
 
-        int maWindow = maWindowSpinner.getValue() != null ? maWindowSpinner.getValue() : 10;
-        List<TransactionResult> transactions = result.transactions;
+        try {
+            int maWindow = maWindowSpinner.getValue() != null ? maWindowSpinner.getValue() : 10;
+            List<TransactionResult> transactions = result.transactions;
 
-        // Bar chart
-        barChartContainer.getChildren().clear();
-        BarChart<String, Number> barChart = ChartFactory.buildThresholdBarChart(result);
-        barChart.setMaxWidth(Double.MAX_VALUE);
-        barChart.setMaxHeight(Double.MAX_VALUE);
-        VBox.setVgrow(barChart, javafx.scene.layout.Priority.ALWAYS);
-        barChartContainer.getChildren().add(barChart);
+            // Bar chart
+            barChartContainer.getChildren().clear();
+            BarChart<String, Number> barChart = ChartFactory.buildThresholdBarChart(result);
+            barChart.setMaxWidth(Double.MAX_VALUE);
+            barChart.setMaxHeight(Double.MAX_VALUE);
+            VBox.setVgrow(barChart, javafx.scene.layout.Priority.ALWAYS);
+            barChartContainer.getChildren().add(barChart);
 
-        // Scatter chart
-        scatterContainer.getChildren().clear();
-        ScatterChart<Number, Number> scatterChart = ChartFactory.buildScatterPlot(transactions);
-        scatterChart.setMaxWidth(Double.MAX_VALUE);
-        scatterChart.setMaxHeight(Double.MAX_VALUE);
-        VBox.setVgrow(scatterChart, javafx.scene.layout.Priority.ALWAYS);
-        scatterContainer.getChildren().add(scatterChart);
+            // Scatter chart
+            scatterContainer.getChildren().clear();
+            ScatterChart<Number, Number> scatterChart = ChartFactory.buildScatterPlot(transactions);
+            scatterChart.setMaxWidth(Double.MAX_VALUE);
+            scatterChart.setMaxHeight(Double.MAX_VALUE);
+            VBox.setVgrow(scatterChart, javafx.scene.layout.Priority.ALWAYS);
+            scatterContainer.getChildren().add(scatterChart);
 
-        // Histogram
-        histogramContainer.getChildren().clear();
-        BarChart<String, Number> histogram = ChartFactory.buildHistogram(transactions);
-        histogram.setMaxWidth(Double.MAX_VALUE);
-        histogram.setMaxHeight(Double.MAX_VALUE);
-        VBox.setVgrow(histogram, javafx.scene.layout.Priority.ALWAYS);
-        histogramContainer.getChildren().add(histogram);
+            // Histogram
+            histogramContainer.getChildren().clear();
+            BarChart<String, Number> histogram = ChartFactory.buildHistogram(transactions);
+            histogram.setMaxWidth(Double.MAX_VALUE);
+            histogram.setMaxHeight(Double.MAX_VALUE);
+            VBox.setVgrow(histogram, javafx.scene.layout.Priority.ALWAYS);
+            histogramContainer.getChildren().add(histogram);
 
-        // Sparkline
-        sparklineContainer.getChildren().clear();
-        LineChart<Number, Number> sparkline = ChartFactory.buildSparkline(transactions, 60);
-        sparkline.setMaxWidth(Double.MAX_VALUE);
-        sparkline.setMaxHeight(Double.MAX_VALUE);
-        VBox.setVgrow(sparkline, javafx.scene.layout.Priority.ALWAYS);
-        sparklineContainer.getChildren().add(sparkline);
+            // Sparkline
+            sparklineContainer.getChildren().clear();
+            LineChart<Number, Number> sparkline = ChartFactory.buildSparkline(transactions, 60);
+            sparkline.setMaxWidth(Double.MAX_VALUE);
+            sparkline.setMaxHeight(Double.MAX_VALUE);
+            VBox.setVgrow(sparkline, javafx.scene.layout.Priority.ALWAYS);
+            sparklineContainer.getChildren().add(sparkline);
 
-        chartStatusLabel.setText("Charts updated. " + transactions.size() + " transactions, MA window: " + maWindow);
+            String msg = transactions.isEmpty()
+                    ? "Analysis ran but found 0 transactions — log pattern may not match (needs 'About to process' / 'Finished processing' lines at INFO level)"
+                    : "Charts updated — " + transactions.size() + " transactions | MA window: " + maWindow;
+            chartStatusLabel.setText(msg);
+
+        } catch (Exception ex) {
+            chartStatusLabel.setText("Chart render error: " + ex.getClass().getSimpleName()
+                    + (ex.getMessage() != null ? " — " + ex.getMessage() : ""));
+            ex.printStackTrace();
+        }
     }
 
     private void refreshSparkline() {
