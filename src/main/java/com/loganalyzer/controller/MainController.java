@@ -85,9 +85,16 @@ public class MainController implements Initializable {
         try { appState.smtpPort.set(Integer.parseInt(savedPort)); } catch (NumberFormatException ignored) {}
         appState.smtpUser.set(PreferencesUtil.getString("smtpUser", ""));
         appState.smtpPassword.set(SecurityUtil.deobfuscate(PreferencesUtil.getString("smtpPassword", "")));
+        appState.smtpFrom.set(PreferencesUtil.getString("smtpFrom", ""));
         appState.emailTo.set(PreferencesUtil.getString("emailTo", ""));
         appState.emailCc.set(PreferencesUtil.getString("emailCc", ""));
         appState.emailSslEnabled.set(PreferencesUtil.getBoolean("emailSsl", false));
+        // Scheduled task / headless report
+        appState.scheduledLogFile.set(PreferencesUtil.getString("scheduledLogFile", ""));
+        appState.reportHour.set(PreferencesUtil.getInt("reportHour", 7));
+        appState.reportMinute.set(PreferencesUtil.getInt("reportMinute", 0));
+        appState.reportWeekdaysOnly.set(PreferencesUtil.getBoolean("reportWeekdaysOnly", false));
+        appState.reportRunAsSystem.set(PreferencesUtil.getBoolean("reportRunAsSystem", true));
 
         setStatus("Ready");
     }

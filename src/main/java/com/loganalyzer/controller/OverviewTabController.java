@@ -61,12 +61,25 @@ public class OverviewTabController implements Initializable {
     @FXML private Label maxCard;
     @FXML private Label p90Card;
     @FXML private Label p99Card;
+    @FXML private Label errorCountCard;
+    @FXML private Label warnCountCard;
+    @FXML private Label totalLinesCard;
+    @FXML private Label errorRateLabel;
+    @FXML private Label warnRateLabel;
 
     // ---- Smart Detection ----
     @FXML private Label anomalyLabel;
     @FXML private Label duplicateLabel;
     @FXML private Label periodicLabel;
     @FXML private Label stdDevLabel;
+
+    // ---- Error log table ----
+    @FXML private TableView<AnalysisResult.ErrorEntry> errorTable;
+    @FXML private TableColumn<AnalysisResult.ErrorEntry, Long>   errLineCol;
+    @FXML private TableColumn<AnalysisResult.ErrorEntry, String> errTimeCol;
+    @FXML private TableColumn<AnalysisResult.ErrorEntry, String> errLevelCol;
+    @FXML private TableColumn<AnalysisResult.ErrorEntry, String> errMsgCol;
+    @FXML private Label errorTableCapLabel;
 
     // ---- Threshold table ----
     @FXML private TableView<ThresholdRow> thresholdTable;
@@ -132,6 +145,7 @@ public class OverviewTabController implements Initializable {
     @Override
     public void initialize(URL url, ResourceBundle rb) {
         setupDropZone();
+        setupErrorTable();
         setupThresholdTable();
         setupSlowestTable();
         progressBar.setVisible(false);
@@ -204,6 +218,46 @@ public class OverviewTabController implements Initializable {
     // ============================================================
     //  Table setup
     // ============================================================
+    private void setupErrorTable() {
+        errLineCol.setCellValueFactory(data ->
+                new ReadOnlyObjectWrapper<>(data.getValue().lineNumber));
+        errTimeCol.setCellValueFactory(data ->
+                new SimpleStringProperty(data.getValue().timestamp));
+        errLevelCol.setCellValueFactory(data ->
+                new SimpleStringProperty(data.getValue().level));
+        errMsgCol.setCellValueFactory(data ->
+                new SimpleStringProperty(data.getValue().message));
+
+        // Colour rows: ERROR = red tint, WARN = amber tint
+        errorTable.setRowFactory(tv -> new TableRow<AnalysisResult.ErrorEntry>() {
+            @Override
+            protected void updateItem(AnalysisResult.ErrorEntry item, boolean empty) {
+                super.updateItem(item, empty);
+                if (item == null || empty) {
+                    setStyle("");
+                } else if ("ERROR".equals(item.level)) {
+                    setStyle("-fx-background-color: #FEE2E2;");
+                } else {
+                    setStyle("-fx-background-color: #FEF9C3;");
+                }
+            }
+        });
+
+        // Allow copying the message with right-click
+        ContextMenu ctx = new ContextMenu();
+        MenuItem copyMsg = new MenuItem("Copy Message");
+        copyMsg.setOnAction(e -> {
+            AnalysisResult.ErrorEntry sel = errorTable.getSelectionModel().getSelectedItem();
+            if (sel != null) {
+                ClipboardContent cc = new ClipboardContent();
+                cc.putString("[Line " + sel.lineNumber + "] " + sel.timestamp + " " + sel.level + " — " + sel.message);
+                Clipboard.getSystemClipboard().setContent(cc);
+            }
+        });
+        ctx.getItems().add(copyMsg);
+        errorTable.setContextMenu(ctx);
+    }
+
     private void setupThresholdTable() {
         thresholdLabelCol.setCellValueFactory(data -> data.getValue().labelProperty());
         thresholdCountCol.setCellValueFactory(data -> data.getValue().countProperty().asObject());
@@ -365,35 +419,47 @@ public class OverviewTabController implements Initializable {
         progressBar.progressProperty().bind(currentTask.progressProperty());
 
         currentTask.setOnSucceeded(event -> {
-            AnalysisResult result = currentTask.getValue();
-            progressBar.progressProperty().unbind();
-            progressBar.setProgress(1.0);
-            progressLabel.setText("Analysis complete.");
-            analyzeButton.setDisable(false);
-            liveButton.setDisable(false);
-            cancelButton.setVisible(false);
+            try {
+                AnalysisResult result = currentTask.getValue();
+                progressBar.progressProperty().unbind();
+                progressBar.setProgress(1.0);
+                progressLabel.setText("Analysis complete.");
+                analyzeButton.setDisable(false);
+                liveButton.setDisable(false);
+                cancelButton.setVisible(false);
 
-            // Determine delta (new transactions)
-            int prevSize = appState.allTransactions.size();
-            // Update shared state
-            appState.allTransactions.setAll(result.transactions);
-            appState.currentResult.set(result);
+                // Determine delta (new transactions)
+                int prevSize = appState.allTransactions.size();
+                // Update shared state
+                appState.allTransactions.setAll(result.transactions);
+                appState.currentResult.set(result);
 
-            // Evaluate alerts for all new transactions
-            List<TransactionResult> delta = result.transactions.size() > prevSize
-                    ? result.transactions.subList(prevSize, result.transactions.size())
-                    : result.transactions;
-            alertService.evaluate(delta, appState);
+                // Evaluate alerts for all new transactions
+                List<TransactionResult> delta = result.transactions.size() > prevSize
+                        ? result.transactions.subList(prevSize, result.transactions.size())
+                        : result.transactions;
+                alertService.evaluate(delta, appState);
 
-            // Record in session history
-            sessionHistoryService.record(fileToAnalyze, result.transactions.size());
-            // Also add to appState session history
-            appState.sessionHistory.clear();
-            sessionHistoryService.load().forEach(e -> appState.sessionHistory.add(e));
+                // Record in session history
+                sessionHistoryService.record(fileToAnalyze, result.transactions.size());
+                // Also add to appState session history
+                appState.sessionHistory.clear();
+                sessionHistoryService.load().forEach(e -> appState.sessionHistory.add(e));
 
-            displayResults(result);
-            if (mainController != null)
-                mainController.setStatus("Analysis complete: " + result.transactions.size() + " transactions");
+                displayResults(result);
+                if (mainController != null)
+                    mainController.setStatus("Analysis complete: " + result.transactions.size() + " transactions");
+            } catch (Exception ex) {
+                progressBar.progressProperty().unbind();
+                progressBar.setVisible(false);
+                progressLabel.setVisible(false);
+                analyzeButton.setDisable(false);
+                liveButton.setDisable(false);
+                cancelButton.setVisible(false);
+                showError("Analysis display error: " + ex.getClass().getSimpleName()
+                        + (ex.getMessage() != null ? " — " + ex.getMessage() : ""));
+                ex.printStackTrace();
+            }
         });
 
         currentTask.setOnFailed(event -> {
@@ -522,40 +588,47 @@ public class OverviewTabController implements Initializable {
         };
 
         task.setOnSucceeded(e -> {
-            isLiveUpdating = false;
-            AnalysisResult result = task.getValue();
+            try {
+                isLiveUpdating = false;
+                AnalysisResult result = task.getValue();
 
-            // Determine delta transactions (newly added since last update)
-            int prevSize = appState.allTransactions.size();
-            List<TransactionResult> newTxList = result.transactions;
-            List<TransactionResult> delta;
-            if (newTxList.size() > prevSize) {
-                delta = new ArrayList<>(newTxList.subList(prevSize, newTxList.size()));
-            } else {
-                delta = Collections.emptyList();
-            }
+                // Determine delta transactions (newly added since last update)
+                int prevSize = appState.allTransactions.size();
+                List<TransactionResult> newTxList = result.transactions;
+                List<TransactionResult> delta;
+                if (newTxList.size() > prevSize) {
+                    delta = new ArrayList<>(newTxList.subList(prevSize, newTxList.size()));
+                } else {
+                    delta = Collections.emptyList();
+                }
 
-            // Update shared state
-            appState.allTransactions.setAll(result.transactions);
-            appState.currentResult.set(result);
+                // Update shared state
+                appState.allTransactions.setAll(result.transactions);
+                appState.currentResult.set(result);
 
-            // Evaluate alerts
-            if (!delta.isEmpty()) {
-                alertService.evaluate(delta, appState);
-            }
+                // Evaluate alerts
+                if (!delta.isEmpty()) {
+                    alertService.evaluate(delta, appState);
+                }
 
-            displayResults(result);
+                displayResults(result);
 
-            String now = LocalTime.now().format(HH_MM_SS);
-            int count = result.transactions.size();
-            String statusText = count == 0
-                    ? "\uD83D\uDD34 LIVE \u2014 Waiting for data... (" + now + ")"
-                    : "\uD83D\uDD34 LIVE \u2014 " + count + " transaction" + (count == 1 ? "" : "s") + " \u2014 Updated: " + now;
-            liveStatusLabel.setText(statusText);
+                String now = LocalTime.now().format(HH_MM_SS);
+                int count = result.transactions.size();
+                String statusText = count == 0
+                        ? "\uD83D\uDD34 LIVE \u2014 Waiting for data... (" + now + ")"
+                        : "\uD83D\uDD34 LIVE \u2014 " + count + " transaction" + (count == 1 ? "" : "s") + " \u2014 Updated: " + now;
+                liveStatusLabel.setText(statusText);
 
-            // Auto-scroll if enabled
-            if (appState.autoScrollEnabled.get() && !slowestTable.getItems().isEmpty()) {
-                slowestTable.scrollTo(0);
+                // Auto-scroll if enabled
+                if (appState.autoScrollEnabled.get() && !slowestTable.getItems().isEmpty()) {
+                    slowestTable.scrollTo(0);
+                }
+            } catch (Exception ex) {
+                isLiveUpdating = false;
+                liveStatusLabel.setText("\u26A0 Live display error: " + ex.getClass().getSimpleName()
+                        + (ex.getMessage() != null ? " \u2014 " + ex.getMessage() : ""));
+                ex.printStackTrace();
             }
         });
 
@@ -573,6 +646,8 @@ public class OverviewTabController implements Initializable {
     // ============================================================
     //  Display results
     // ============================================================
+    private static final DecimalFormat DF_RATE = new DecimalFormat("0.0");
+
     private void displayResults(AnalysisResult result) {
         int total = result.transactions.size();
         totalCard.setText(String.valueOf(total));
@@ -581,6 +656,31 @@ public class OverviewTabController implements Initializable {
         maxCard.setText(total > 0 ? DF.format(result.maxSeconds) + "s" : "N/A");
         p90Card.setText(total > 0 ? DF.format(result.p90) + "s" : "N/A");
         p99Card.setText(total > 0 ? DF.format(result.p99) + "s" : "N/A");
+
+        // ── Error / Warning cards ─────────────────────────────────────────────
+        long totalLines = result.totalLinesRead; // exact count from the analyser
+        if (errorCountCard != null)  errorCountCard.setText(String.valueOf(result.errorLineCount));
+        if (warnCountCard  != null)  warnCountCard.setText(String.valueOf(result.warnLineCount));
+        if (totalLinesCard != null)  totalLinesCard.setText(totalLines > 0 ? String.format("%,d", totalLines) : "—");
+
+        double errRate  = totalLines > 0 ? (result.errorLineCount * 100.0 / totalLines) : 0;
+        double warnRate = totalLines > 0 ? (result.warnLineCount  * 100.0 / totalLines) : 0;
+        if (errorRateLabel != null) errorRateLabel.setText(DF_RATE.format(errRate)  + "% of log lines");
+        if (warnRateLabel  != null) warnRateLabel.setText(DF_RATE.format(warnRate) + "% of log lines");
+
+        // ── Error log table ───────────────────────────────────────────────────
+        if (errorTable != null) {
+            errorTable.setItems(FXCollections.observableArrayList(result.errorEntries));
+        }
+        int captured = result.errorEntries.size();
+        int total_ew = result.errorLineCount + result.warnLineCount;
+        if (errorTableCapLabel != null) {
+            if (captured >= 500 && total_ew > 500) {
+                errorTableCapLabel.setText("Showing first 500 of " + total_ew + " entries");
+            } else {
+                errorTableCapLabel.setText(total_ew == 0 ? "" : total_ew + " entr" + (total_ew == 1 ? "y" : "ies"));
+            }
+        }
 
         // Threshold table
         List<ThresholdRow> thresholdRows = new ArrayList<>();

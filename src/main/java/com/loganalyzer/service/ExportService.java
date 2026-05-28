@@ -384,14 +384,14 @@ public class ExportService {
         if (to.isBlank()) throw new Exception("Recipient address (To) is not configured.");
 
         Session session = buildSmtpSession(appState);
-        String user = appState.smtpUser.get();
+        String fromAddress = resolveFromAddress(appState);
 
         File tempCsv = File.createTempFile("log_analysis_", ".csv");
         tempCsv.deleteOnExit();
         exportCsv(result, tempCsv);
 
         Message message = new MimeMessage(session);
-        message.setFrom(new InternetAddress(user));
+        message.setFrom(new InternetAddress(fromAddress));
         message.setRecipients(Message.RecipientType.TO, InternetAddress.parse(to));
         if (cc != null && !cc.isBlank()) {
             message.setRecipients(Message.RecipientType.CC, InternetAddress.parse(cc));
@@ -425,8 +425,9 @@ public class ExportService {
         if (appState.emailTo.get().isBlank()) throw new Exception("Recipient address (To) is not configured.");
 
         Session session = buildSmtpSession(appState);
+        String fromAddress = resolveFromAddress(appState);
         Message message = new MimeMessage(session);
-        message.setFrom(new InternetAddress(appState.smtpUser.get()));
+        message.setFrom(new InternetAddress(fromAddress));
         message.setRecipients(Message.RecipientType.TO, InternetAddress.parse(appState.emailTo.get()));
         message.setSubject("Log Analyzer Pro — SMTP Test " + LocalDate.now());
         message.setText("SMTP connection is working correctly.\n\nThis test was sent from Log Analyzer Pro.");
@@ -477,28 +478,59 @@ public class ExportService {
         String user     = appState.smtpUser.get();
         String password = appState.smtpPassword.get();
         boolean ssl     = appState.emailSslEnabled.get();
+        boolean anonymous = user == null || user.isBlank();
 
-        Properties props = buildSmtpProps(host, port, ssl);
-        return Session.getInstance(props, new Authenticator() {
-            @Override protected PasswordAuthentication getPasswordAuthentication() {
-                return new PasswordAuthentication(user, password);
-            }
-        });
+        Properties props = buildSmtpProps(host, port, ssl, anonymous);
+        if (anonymous) {
+            // No credentials — anonymous relay (e.g. internal SMTP on port 25)
+            return Session.getInstance(props);
+        } else {
+            return Session.getInstance(props, new Authenticator() {
+                @Override protected PasswordAuthentication getPasswordAuthentication() {
+                    return new PasswordAuthentication(user, password);
+                }
+            });
+        }
     }
 
-    private Properties buildSmtpProps(String host, int port, boolean ssl) {
+    /**
+     * Resolves the FROM address.
+     * Priority: explicit smtpFrom field → smtpUser (if it looks like an email) → error.
+     */
+    private String resolveFromAddress(AppState appState) throws Exception {
+        String from = appState.smtpFrom.get();
+        if (from != null && !from.isBlank()) return from.trim();
+        String user = appState.smtpUser.get();
+        if (user != null && !user.isBlank() && user.contains("@")) return user.trim();
+        throw new Exception("No FROM address configured. "
+                + "Enter a From address in Settings → Email / SMTP Settings.");
+    }
+
+    private Properties buildSmtpProps(String host, int port, boolean ssl, boolean anonymous) {
         Properties props = new Properties();
-        props.put("mail.smtp.auth", "true");
         props.put("mail.smtp.host", host);
         props.put("mail.smtp.port", String.valueOf(SecurityUtil.validateSmtpPort(port)));
-        if (ssl) {
-            props.put("mail.smtp.ssl.enable", "true");
+        if (anonymous) {
+            // Plain unauthenticated relay — no auth, no TLS requirement
+            props.put("mail.smtp.auth", "false");
         } else {
-            props.put("mail.smtp.starttls.enable", "true");
+            props.put("mail.smtp.auth", "true");
+            if (ssl) {
+                props.put("mail.smtp.ssl.enable", "true");
+            } else {
+                // STARTTLS optional (not required) — lets port-587 servers use it
+                // but doesn't break plain port-25 relays that don't support it
+                props.put("mail.smtp.starttls.enable", "true");
+                props.put("mail.smtp.starttls.required", "false");
+            }
         }
         props.put("mail.smtp.connectiontimeout", "10000");
         props.put("mail.smtp.timeout", "10000");
         return props;
+    }
+
+    private Properties buildSmtpProps(String host, int port, boolean ssl) {
+        return buildSmtpProps(host, port, ssl, false);
     }
 
     private String buildHtmlBody(AnalysisResult result) {

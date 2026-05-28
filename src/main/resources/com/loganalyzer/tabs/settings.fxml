@@ -84,26 +84,32 @@
                            GridPane.columnIndex="3" GridPane.rowIndex="0"/>
 
                 <Label text="Username:" GridPane.columnIndex="0" GridPane.rowIndex="1" style="-fx-font-size: 12;"/>
-                <TextField fx:id="smtpUserField" promptText="you@example.com"
+                <TextField fx:id="smtpUserField" promptText="leave blank for anonymous relay"
                            GridPane.columnIndex="1" GridPane.rowIndex="1" maxWidth="Infinity"/>
                 <Label text="Password:" GridPane.columnIndex="2" GridPane.rowIndex="1" style="-fx-font-size: 12;"/>
-                <PasswordField fx:id="smtpPasswordField" promptText="••••••••"
+                <PasswordField fx:id="smtpPasswordField" promptText="leave blank if none"
                                GridPane.columnIndex="3" GridPane.rowIndex="1"/>
 
-                <Label text="To:" GridPane.columnIndex="0" GridPane.rowIndex="2" style="-fx-font-size: 12;"/>
-                <TextField fx:id="emailToField" promptText="recipient@example.com"
+                <Label text="From:" GridPane.columnIndex="0" GridPane.rowIndex="2" style="-fx-font-size: 12;"/>
+                <TextField fx:id="smtpFromField" promptText="sender@example.com (required when Username is blank)"
                            GridPane.columnIndex="1" GridPane.rowIndex="2" maxWidth="Infinity"
                            GridPane.columnSpan="3"/>
 
-                <Label text="CC:" GridPane.columnIndex="0" GridPane.rowIndex="3" style="-fx-font-size: 12;"/>
-                <TextField fx:id="emailCcField" promptText="cc@example.com (optional, comma-separated)"
+                <Label text="To:" GridPane.columnIndex="0" GridPane.rowIndex="3" style="-fx-font-size: 12;"/>
+                <TextField fx:id="emailToField" promptText="recipient@example.com"
                            GridPane.columnIndex="1" GridPane.rowIndex="3" maxWidth="Infinity"
+                           GridPane.columnSpan="3"/>
+
+                <Label text="CC:" GridPane.columnIndex="0" GridPane.rowIndex="4" style="-fx-font-size: 12;"/>
+                <TextField fx:id="emailCcField" promptText="cc@example.com (optional, comma-separated)"
+                           GridPane.columnIndex="1" GridPane.rowIndex="4" maxWidth="Infinity"
                            GridPane.columnSpan="3"/>
             </GridPane>
 
             <HBox spacing="16" alignment="CENTER_LEFT">
                 <CheckBox fx:id="emailSslCheck" text="Use SSL/TLS (port 465)" onAction="#onEmailSslToggle"/>
-                <Label text="Uncheck for STARTTLS (port 587)" style="-fx-font-size: 11; -fx-text-fill: #94A3B8;"/>
+                <Label text="Uncheck for plain SMTP (port 25) or STARTTLS (port 587). Leave Username blank for anonymous relay."
+                       style="-fx-font-size: 11; -fx-text-fill: #94A3B8;" wrapText="true"/>
             </HBox>
 
             <HBox spacing="10" alignment="CENTER_LEFT">
@@ -119,19 +125,50 @@
         <!-- SCHEDULED EMAIL REPORTS -->
         <VBox styleClass="card" spacing="12">
             <Label text="Scheduled Email Reports" style="-fx-font-size: 14; -fx-font-weight: bold; -fx-text-fill: #1E293B;"/>
-            <Label text="Automatically email an analysis report at a fixed interval while the app is open."
+            <Label text="Runs automatically via Windows Task Scheduler — even when no one is logged in to the server. First configure Email/SMTP Settings above, then register the task here."
                    style="-fx-font-size: 12; -fx-text-fill: #64748B;" wrapText="true"/>
+
+            <!-- Log file for the scheduled report -->
+            <HBox spacing="8" alignment="CENTER_LEFT">
+                <Label text="Log File:" style="-fx-font-size: 12;" prefWidth="80"/>
+                <TextField fx:id="scheduledLogFileField"
+                           promptText="Path to the .log file to analyse (e.g. D:\SXI\Logs\app.log)"
+                           editable="false"
+                           style="-fx-font-family: monospace; -fx-font-size: 11;"
+                           HBox.hgrow="ALWAYS"/>
+                <Button text="Browse…" onAction="#onBrowseScheduledLog" prefWidth="80" prefHeight="30"
+                        style="-fx-background-color: #E2E8F0; -fx-text-fill: #1E293B; -fx-background-radius: 6;"/>
+            </HBox>
+
+            <!-- Time + schedule -->
             <HBox spacing="16" alignment="CENTER_LEFT">
-                <CheckBox fx:id="emailScheduleCheck" text="Enable scheduled reports" onAction="#onEmailScheduleToggle"/>
+                <Label text="Send at:" style="-fx-font-size: 12;" prefWidth="80"/>
+                <Spinner fx:id="reportHourSpinner" min="0" max="23" initialValue="7" prefWidth="70" editable="true"/>
+                <Label text=":" style="-fx-font-size: 14; -fx-font-weight: bold;"/>
+                <Spinner fx:id="reportMinuteSpinner" min="0" max="59" initialValue="0" prefWidth="70" editable="true"/>
+                <Label text="(24-hr)" style="-fx-font-size: 11; -fx-text-fill: #94A3B8;"/>
             </HBox>
-            <HBox spacing="12" alignment="CENTER_LEFT">
-                <Label text="Every" style="-fx-font-size: 12;"/>
-                <Spinner fx:id="emailScheduleSpinner" min="1" max="168" initialValue="6" prefWidth="80"
-                         editable="true"/>
-                <Label text="hour(s)" style="-fx-font-size: 12;"/>
+            <HBox spacing="16" alignment="CENTER_LEFT">
+                <CheckBox fx:id="reportWeekdaysCheck" text="Weekdays only (Mon–Fri)"/>
+                <CheckBox fx:id="reportRunAsSystemCheck" text="Run even when not logged in (requires Admin rights)"
+                          selected="true"/>
             </HBox>
-            <Label fx:id="scheduleStatusLabel" text="Scheduled reports are disabled."
-                   style="-fx-font-size: 11; -fx-text-fill: #64748B;"/>
+
+            <!-- Action buttons -->
+            <HBox spacing="10" alignment="CENTER_LEFT">
+                <Button text="Register Task" onAction="#onRegisterTask" prefWidth="140" prefHeight="34"
+                        style="-fx-background-color: #16A34A; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 6;"/>
+                <Button text="Unregister Task" onAction="#onUnregisterTask" prefWidth="140" prefHeight="34"
+                        style="-fx-background-color: #DC2626; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 6;"/>
+                <Button text="Run Report Now" onAction="#onRunHeadlessNow" prefWidth="140" prefHeight="34"
+                        style="-fx-background-color: #7C3AED; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 6;"/>
+            </HBox>
+
+            <Label fx:id="scheduleStatusLabel" text=""
+                   style="-fx-font-size: 12; -fx-text-fill: #64748B;" wrapText="true"/>
+
+            <Label text="Note: 'Run even when not logged in' uses the SYSTEM account. Right-click LogAnalyzerPro and Run as Administrator when registering for the first time."
+                   style="-fx-font-size: 11; -fx-text-fill: #94A3B8;" wrapText="true"/>
         </VBox>
 
     </VBox>

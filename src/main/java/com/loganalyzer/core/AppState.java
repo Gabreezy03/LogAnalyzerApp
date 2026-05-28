@@ -37,11 +37,25 @@ public class AppState {
     public final IntegerProperty smtpPort = new SimpleIntegerProperty(587);
     public final StringProperty smtpUser = new SimpleStringProperty("");
     public final StringProperty smtpPassword = new SimpleStringProperty("");
+    /** Explicit FROM address — required when smtpUser is blank (anonymous relay). */
+    public final StringProperty smtpFrom = new SimpleStringProperty("");
     public final StringProperty emailTo = new SimpleStringProperty("");
     public final StringProperty emailCc = new SimpleStringProperty("");
     public final BooleanProperty emailSslEnabled = new SimpleBooleanProperty(false);
     public final BooleanProperty emailScheduleEnabled = new SimpleBooleanProperty(false);
     public final IntegerProperty emailScheduleHours = new SimpleIntegerProperty(6);
+
+    // ── Windows Task Scheduler / headless report ──────────────────────────────────
+    /** Log file path used by the headless scheduled report. */
+    public final StringProperty scheduledLogFile = new SimpleStringProperty("");
+    /** Hour of day (0–23) at which the scheduled report fires. */
+    public final IntegerProperty reportHour = new SimpleIntegerProperty(7);
+    /** Minute (0–59) at which the scheduled report fires. */
+    public final IntegerProperty reportMinute = new SimpleIntegerProperty(0);
+    /** true = weekdays only (Mon–Fri), false = every day. */
+    public final BooleanProperty reportWeekdaysOnly = new SimpleBooleanProperty(false);
+    /** true = try to register task as SYSTEM (requires admin). */
+    public final BooleanProperty reportRunAsSystem = new SimpleBooleanProperty(true);
 
     // ── Log format detection ─────────────────────────────────────────────────────
     public final StringProperty detectedFormatName = new SimpleStringProperty("");

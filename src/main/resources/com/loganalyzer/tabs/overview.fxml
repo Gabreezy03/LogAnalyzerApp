@@ -60,11 +60,11 @@
         <!-- RESULTS PANE -->
         <VBox fx:id="resultsPane" spacing="16">
 
-            <!-- STAT CARDS: Total, Avg, Min, Max, P90, P99 -->
+            <!-- STAT CARDS ROW 1: Total, Avg, Min, Max, P90, P99 -->
             <HBox spacing="10">
                 <VBox styleClass="card" HBox.hgrow="ALWAYS" maxWidth="Infinity" spacing="4" alignment="CENTER">
                     <VBox style="-fx-background-color: #2563EB; -fx-background-radius: 4 4 0 0;" prefHeight="4" maxWidth="Infinity"/>
-                    <Label text="Total" style="-fx-text-fill: #64748B; -fx-font-size: 11;"/>
+                    <Label text="Total Tx" style="-fx-text-fill: #64748B; -fx-font-size: 11;"/>
                     <Label fx:id="totalCard" text="0" style="-fx-font-size: 26; -fx-font-weight: bold; -fx-text-fill: #1E293B;"/>
                 </VBox>
                 <VBox styleClass="card" HBox.hgrow="ALWAYS" maxWidth="Infinity" spacing="4" alignment="CENTER">
@@ -93,6 +93,55 @@
                     <Label fx:id="p99Card" text="N/A" style="-fx-font-size: 26; -fx-font-weight: bold; -fx-text-fill: #1E293B;"/>
                 </VBox>
             </HBox>
+
+            <!-- STAT CARDS ROW 2: Errors, Warnings, Error Rate -->
+            <HBox spacing="10">
+                <VBox styleClass="card" HBox.hgrow="ALWAYS" maxWidth="Infinity" spacing="4" alignment="CENTER"
+                      style="-fx-border-color: #FECACA; -fx-border-radius: 6; -fx-border-width: 1;">
+                    <VBox style="-fx-background-color: #DC2626; -fx-background-radius: 4 4 0 0;" prefHeight="6" maxWidth="Infinity"/>
+                    <Label text="&#x26A0;  ERRORS" style="-fx-text-fill: #DC2626; -fx-font-size: 11; -fx-font-weight: bold;"/>
+                    <Label fx:id="errorCountCard" text="0"
+                           style="-fx-font-size: 34; -fx-font-weight: bold; -fx-text-fill: #DC2626;"/>
+                    <Label fx:id="errorRateLabel" text="0.0% of log lines"
+                           style="-fx-font-size: 10; -fx-text-fill: #94A3B8;"/>
+                </VBox>
+                <VBox styleClass="card" HBox.hgrow="ALWAYS" maxWidth="Infinity" spacing="4" alignment="CENTER"
+                      style="-fx-border-color: #FDE68A; -fx-border-radius: 6; -fx-border-width: 1;">
+                    <VBox style="-fx-background-color: #D97706; -fx-background-radius: 4 4 0 0;" prefHeight="6" maxWidth="Infinity"/>
+                    <Label text="&#x26A0;  WARNINGS" style="-fx-text-fill: #B45309; -fx-font-size: 11; -fx-font-weight: bold;"/>
+                    <Label fx:id="warnCountCard" text="0"
+                           style="-fx-font-size: 34; -fx-font-weight: bold; -fx-text-fill: #D97706;"/>
+                    <Label fx:id="warnRateLabel" text="0.0% of log lines"
+                           style="-fx-font-size: 10; -fx-text-fill: #94A3B8;"/>
+                </VBox>
+                <VBox styleClass="card" HBox.hgrow="ALWAYS" maxWidth="Infinity" spacing="4" alignment="CENTER">
+                    <VBox style="-fx-background-color: #6366F1; -fx-background-radius: 4 4 0 0;" prefHeight="6" maxWidth="Infinity"/>
+                    <Label text="TOTAL LOG LINES" style="-fx-text-fill: #64748B; -fx-font-size: 11;"/>
+                    <Label fx:id="totalLinesCard" text="0"
+                           style="-fx-font-size: 34; -fx-font-weight: bold; -fx-text-fill: #1E293B;"/>
+                    <Label text="lines scanned" style="-fx-font-size: 10; -fx-text-fill: #94A3B8;"/>
+                </VBox>
+            </HBox>
+
+            <!-- ERROR & WARNING LOG TABLE -->
+            <VBox styleClass="card" spacing="10">
+                <HBox alignment="CENTER_LEFT" spacing="8">
+                    <Label text="&#x26A0; Error &amp; Warning Occurrences"
+                           style="-fx-font-size: 14; -fx-font-weight: bold; -fx-text-fill: #1E293B;" HBox.hgrow="ALWAYS"/>
+                    <Label fx:id="errorTableCapLabel" text=""
+                           style="-fx-font-size: 11; -fx-text-fill: #94A3B8;"/>
+                </HBox>
+                <TableView fx:id="errorTable" prefHeight="260" maxHeight="260">
+                    <columns>
+                        <TableColumn fx:id="errLineCol"  text="Line #"   prefWidth="75"/>
+                        <TableColumn fx:id="errTimeCol"  text="Time"     prefWidth="90"/>
+                        <TableColumn fx:id="errLevelCol" text="Level"    prefWidth="80"/>
+                        <TableColumn fx:id="errMsgCol"   text="Message"  prefWidth="400"/>
+                    </columns>
+                    <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/></columnResizePolicy>
+                    <placeholder><Label text="No errors or warnings found in this log." style="-fx-text-fill: #16A34A; -fx-font-size: 12;"/></placeholder>
+                </TableView>
+            </VBox>
 
             <!-- THRESHOLD TABLE -->
             <VBox styleClass="card" spacing="10">

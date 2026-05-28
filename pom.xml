@@ -19,7 +19,13 @@
         <maven.compiler.target>21</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <javafx.version>21</javafx.version>
-        <main.class>com.loganalyzer.App</main.class>
+        <!--
+          IMPORTANT: main class must NOT extend Application.
+          The Java launcher rejects Application subclasses when JavaFX is on
+          the classpath (fat JAR) and throws "JavaFX runtime components are
+          missing". Launcher is a plain class that calls App.main().
+        -->
+        <main.class>com.loganalyzer.Launcher</main.class>
     </properties>
 
     <dependencies>
@@ -43,6 +49,7 @@
             <artifactId>javafx-media</artifactId>
             <version>${javafx.version}</version>
         </dependency>
+
         <dependency>
             <groupId>org.apache.poi</groupId>
             <artifactId>poi-ooxml</artifactId>

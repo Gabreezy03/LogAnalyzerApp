@@ -4,6 +4,22 @@ import java.io.File;
 import java.util.*;
 
 public class AnalysisResult {
+
+    // ── Error / Warning entry (for the dashboard error log table) ─────────────
+    public static class ErrorEntry {
+        public final long   lineNumber;   // 1-based line number in the source file
+        public final String timestamp;   // "HH:mm:ss" extracted from the log line
+        public final String level;       // "ERROR" or "WARN"
+        public final String message;     // first ~150 chars of the rest of the line
+
+        public ErrorEntry(long lineNumber, String timestamp, String level, String message) {
+            this.lineNumber = lineNumber;
+            this.timestamp  = timestamp;
+            this.level      = level;
+            this.message    = message;
+        }
+    }
+
     public final List<TransactionResult> transactions;
     public final int unmatchedCount;
     public final double avgSeconds;
@@ -31,6 +47,10 @@ public class AnalysisResult {
     public final String serverName;
     /** ERROR-line count bucketed by hour-of-day (key = 0-23) */
     public final Map<Integer, Long> hourlyErrorCounts;
+    /** Up to 500 captured ERROR/WARN entries for the dashboard error log */
+    public final List<ErrorEntry> errorEntries;
+    /** Total number of lines read from the source file */
+    public final long totalLinesRead;
 
     // ── Full constructor ───────────────────────────────────────────────────────
     public AnalysisResult(List<TransactionResult> transactions,
@@ -52,7 +72,9 @@ public class AnalysisResult {
                           int warnLineCount,
                           File sourceFile,
                           String serverName,
-                          Map<Integer, Long> hourlyErrorCounts) {
+                          Map<Integer, Long> hourlyErrorCounts,
+                          List<ErrorEntry> errorEntries,
+                          long totalLinesRead) {
         this.transactions = transactions;
         this.unmatchedCount = unmatchedCount;
         this.avgSeconds = avgSeconds;
@@ -73,6 +95,8 @@ public class AnalysisResult {
         this.sourceFile = sourceFile;
         this.serverName = serverName;
         this.hourlyErrorCounts = hourlyErrorCounts != null ? hourlyErrorCounts : Collections.emptyMap();
+        this.errorEntries      = errorEntries      != null ? Collections.unmodifiableList(errorEntries) : Collections.emptyList();
+        this.totalLinesRead    = totalLinesRead;
     }
 
     /** Legacy 15-arg constructor — keeps all existing call-sites compiling unchanged. */
@@ -94,7 +118,7 @@ public class AnalysisResult {
         this(transactions, unmatchedCount, avgSeconds, minSeconds, maxSeconds,
              thresholdCounts, p50, p90, p95, p99, stdDevSeconds,
              hourlyTransactionCounts, ratePerMinute, anomalies, duplicateIds,
-             0, 0, null, resolveHostname(), Collections.emptyMap());
+             0, 0, null, resolveHostname(), Collections.emptyMap(), Collections.emptyList(), 0L);
     }
 
     public static AnalysisResult empty() {
@@ -136,4 +160,6 @@ public class AnalysisResult {
     public File getSourceFile()                                   { return sourceFile; }
     public String getServerName()                                 { return serverName; }
     public Map<Integer, Long> getHourlyErrorCounts()              { return hourlyErrorCounts; }
+    public List<ErrorEntry>   getErrorEntries()                   { return errorEntries; }
+    public long               getTotalLinesRead()                 { return totalLinesRead; }
 }

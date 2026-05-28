@@ -32,10 +32,15 @@ public class LogAnalyzer {
         public double maxSeconds = 0;
         public long[] thresholdExceededCounts;
 
-        // ── New tracking fields ────────────────────────────────────────────────
+        // ── Error / Warning tracking ───────────────────────────────────────────
         public int errorLineCount = 0;
         public int warnLineCount  = 0;
         public final Map<Integer, Long> hourlyErrorCounts = new LinkedHashMap<>();
+        /** Running line counter (cumulative across incremental reads) */
+        public long totalLinesRead = 0;
+        /** Captured ERROR/WARN entries — capped at MAX_ERROR_ENTRIES */
+        public final List<AnalysisResult.ErrorEntry> errorEntries = new ArrayList<>();
+        static final int MAX_ERROR_ENTRIES = 500;
 
         public IncrementalState(int thresholdCount) {
             this.thresholdExceededCounts = new long[thresholdCount];
@@ -49,7 +54,7 @@ public class LogAnalyzer {
     private final ThresholdConfig thresholdConfig;
 
     private static final Pattern TIMESTAMP_PATTERN = Pattern.compile(
-            "(\\d{2}:\\d{2}:\\d{2}\\.\\d{3})\\s+-\\s+INFO\\s+-\\s+(About to process|Finished processing)\\s+-+\\s+<(\\d+)>\\s+-+"
+            "(\\d{2}:\\d{2}:\\d{2}\\.\\d{3})\\s+-\\s+INFO\\s+-\\s+(About to process|Finished processing)\\s+-+\\s+<([^>]+)>\\s+-+"
     );
 
     private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm:ss.SSS");
@@ -71,22 +76,38 @@ public class LogAnalyzer {
     // ----------------------------------------------------------------
     // Shared line processor — updates IncrementalState in place
     // ----------------------------------------------------------------
+    /**
+     * Captures: group(1)=HH:mm:ss  group(2)=ERROR|WARN  group(3)=rest-of-line
+     * The hour is parsed from the first two chars of group(1).
+     */
     private static final Pattern LEVEL_PATTERN = Pattern.compile(
-            "(\\d{2}):\\d{2}:\\d{2}[.,]\\d+\\s+-\\s+(ERROR|WARN(?:ING)?)\\s+"
+            "(\\d{2}:\\d{2}:\\d{2})[.,]\\d+\\s+-\\s+(ERROR|WARN(?:ING)?)\\s*(.*)"
     );
 
     private void processLine(String line, IncrementalState state) {
-        // Count ERROR / WARN lines (independently of transaction matching)
+        state.totalLinesRead++;
+
+        // Count ERROR / WARN lines and capture entries for the dashboard
         Matcher lvlMatcher = LEVEL_PATTERN.matcher(line);
         if (lvlMatcher.find()) {
-            String level = lvlMatcher.group(2);
+            String timestamp = lvlMatcher.group(1);          // "HH:mm:ss"
+            String level     = lvlMatcher.group(2);          // "ERROR" / "WARN"
+            String message   = lvlMatcher.group(3).trim();   // rest of the line
             int hour;
-            try { hour = Integer.parseInt(lvlMatcher.group(1)); } catch (Exception e) { hour = 0; }
+            try { hour = Integer.parseInt(timestamp.substring(0, 2)); } catch (Exception e) { hour = 0; }
+
             if (level.startsWith("ERROR")) {
                 state.errorLineCount++;
                 state.hourlyErrorCounts.merge(hour, 1L, Long::sum);
             } else {
                 state.warnLineCount++;
+            }
+
+            // Capture entry for the dashboard error log (capped to avoid memory pressure)
+            if (state.errorEntries.size() < IncrementalState.MAX_ERROR_ENTRIES) {
+                if (message.length() > 150) message = message.substring(0, 147) + "…";
+                state.errorEntries.add(new AnalysisResult.ErrorEntry(
+                        state.totalLinesRead, timestamp, level, message));
             }
         }
 
@@ -169,7 +190,9 @@ public class LogAnalyzer {
         return new AnalysisResult(results, state.totalUnmatched, avg, min, max, thresholdCounts,
                 p50, p90, p95, p99, stdDev, hourly, ratePerMinute, anomalies, duplicateIds,
                 state.errorLineCount, state.warnLineCount, sourceFile, serverName,
-                new LinkedHashMap<>(state.hourlyErrorCounts));
+                new LinkedHashMap<>(state.hourlyErrorCounts),
+                new ArrayList<>(state.errorEntries),
+                state.totalLinesRead);
     }
 
     // ----------------------------------------------------------------

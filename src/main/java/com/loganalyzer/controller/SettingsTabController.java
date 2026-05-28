@@ -4,6 +4,7 @@ import com.loganalyzer.core.AppState;
 import com.loganalyzer.model.AnalysisResult;
 import com.loganalyzer.model.SessionHistoryEntry;
 import com.loganalyzer.service.ExportService;
+import com.loganalyzer.service.ScheduledTaskService;
 import com.loganalyzer.service.SchedulerService;
 import com.loganalyzer.service.SessionHistoryService;
 import com.loganalyzer.util.PreferencesUtil;
@@ -14,8 +15,10 @@ import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
 import javafx.scene.control.*;
+import javafx.stage.FileChooser;
 import javafx.stage.Stage;
 
+import java.io.File;
 import java.net.URL;
 import java.util.ResourceBundle;
 
@@ -46,15 +49,22 @@ public class SettingsTabController implements Initializable {
     @FXML private TextField smtpPortField;
     @FXML private TextField smtpUserField;
     @FXML private PasswordField smtpPasswordField;
+    @FXML private TextField smtpFromField;
     @FXML private TextField emailToField;
     @FXML private TextField emailCcField;
     @FXML private CheckBox emailSslCheck;
     @FXML private Label emailStatusLabel;
 
-    // ── Scheduled reports ─────────────────────────────────────────────────────────
+    // ── Scheduled reports (Task Scheduler) ───────────────────────────────────────
+    @FXML private TextField scheduledLogFileField;
+    @FXML private Spinner<Integer> reportHourSpinner;
+    @FXML private Spinner<Integer> reportMinuteSpinner;
+    @FXML private CheckBox reportWeekdaysCheck;
+    @FXML private CheckBox reportRunAsSystemCheck;
+    @FXML private Label scheduleStatusLabel;
+    // Legacy in-app scheduler (kept for backward compat, may not be in FXML any more)
     @FXML private CheckBox emailScheduleCheck;
     @FXML private Spinner<Integer> emailScheduleSpinner;
-    @FXML private Label scheduleStatusLabel;
 
     // ── State ─────────────────────────────────────────────────────────────────────
     private AppState appState;
@@ -72,10 +82,24 @@ public class SettingsTabController implements Initializable {
             if (appState != null) appState.liveIntervalSeconds.set(seconds);
         });
 
-        SpinnerValueFactory<Integer> svf =
-                new SpinnerValueFactory.IntegerSpinnerValueFactory(1, 168, 6);
-        emailScheduleSpinner.setValueFactory(svf);
-        emailScheduleSpinner.setEditable(true);
+        // Legacy in-app scheduler spinner (may not be present in FXML)
+        if (emailScheduleSpinner != null) {
+            emailScheduleSpinner.setValueFactory(
+                    new SpinnerValueFactory.IntegerSpinnerValueFactory(1, 168, 6));
+            emailScheduleSpinner.setEditable(true);
+        }
+
+        // Task-scheduler hour / minute spinners
+        if (reportHourSpinner != null) {
+            reportHourSpinner.setValueFactory(
+                    new SpinnerValueFactory.IntegerSpinnerValueFactory(0, 23, 7));
+            reportHourSpinner.setEditable(true);
+        }
+        if (reportMinuteSpinner != null) {
+            reportMinuteSpinner.setValueFactory(
+                    new SpinnerValueFactory.IntegerSpinnerValueFactory(0, 59, 0));
+            reportMinuteSpinner.setEditable(true);
+        }
     }
 
     public void setAppState(AppState appState) {
@@ -123,13 +147,22 @@ public class SettingsTabController implements Initializable {
         smtpPortField.setText(String.valueOf(appState.smtpPort.get()));
         smtpUserField.setText(appState.smtpUser.get());
         smtpPasswordField.setText(appState.smtpPassword.get());
+        smtpFromField.setText(appState.smtpFrom.get());
         emailToField.setText(appState.emailTo.get());
         emailCcField.setText(appState.emailCc.get());
         emailSslCheck.setSelected(appState.emailSslEnabled.get());
 
-        // Schedule
-        emailScheduleCheck.setSelected(appState.emailScheduleEnabled.get());
-        emailScheduleSpinner.getValueFactory().setValue(appState.emailScheduleHours.get());
+        // Legacy in-app schedule
+        if (emailScheduleCheck != null) emailScheduleCheck.setSelected(appState.emailScheduleEnabled.get());
+        if (emailScheduleSpinner != null) emailScheduleSpinner.getValueFactory().setValue(appState.emailScheduleHours.get());
+
+        // Task-scheduler schedule settings
+        if (scheduledLogFileField != null) scheduledLogFileField.setText(appState.scheduledLogFile.get());
+        if (reportHourSpinner   != null) reportHourSpinner.getValueFactory().setValue(appState.reportHour.get());
+        if (reportMinuteSpinner != null) reportMinuteSpinner.getValueFactory().setValue(appState.reportMinute.get());
+        if (reportWeekdaysCheck != null) reportWeekdaysCheck.setSelected(appState.reportWeekdaysOnly.get());
+        if (reportRunAsSystemCheck != null) reportRunAsSystemCheck.setSelected(appState.reportRunAsSystem.get());
+
         updateScheduleStatusLabel();
     }
 
@@ -216,6 +249,7 @@ public class SettingsTabController implements Initializable {
         PreferencesUtil.putString("smtpUser", appState.smtpUser.get());
         // Obfuscate password before writing to registry
         PreferencesUtil.putString("smtpPassword", SecurityUtil.obfuscate(appState.smtpPassword.get()));
+        PreferencesUtil.putString("smtpFrom", appState.smtpFrom.get());
         PreferencesUtil.putString("emailTo", SecurityUtil.sanitizeEmailList(appState.emailTo.get()));
         PreferencesUtil.putString("emailCc", SecurityUtil.sanitizeEmailList(appState.emailCc.get()));
         PreferencesUtil.putBoolean("emailSsl", appState.emailSslEnabled.get());
@@ -285,12 +319,126 @@ public class SettingsTabController implements Initializable {
 
     @FXML
     private void onEmailScheduleToggle() {
-        if (appState != null) {
-            boolean enabled = emailScheduleCheck.isSelected();
-            appState.emailScheduleEnabled.set(enabled);
-            appState.emailScheduleHours.set(emailScheduleSpinner.getValue());
-            updateScheduleStatusLabel();
+        if (appState != null && emailScheduleCheck != null) {
+            appState.emailScheduleEnabled.set(emailScheduleCheck.isSelected());
+            if (emailScheduleSpinner != null)
+                appState.emailScheduleHours.set(emailScheduleSpinner.getValue());
         }
+    }
+
+    @FXML
+    private void onBrowseScheduledLog() {
+        FileChooser fc = new FileChooser();
+        fc.setTitle("Select Log File for Scheduled Report");
+        fc.getExtensionFilters().add(new FileChooser.ExtensionFilter("Log Files", "*.log"));
+        fc.getExtensionFilters().add(new FileChooser.ExtensionFilter("All Files", "*.*"));
+        File f = fc.showOpenDialog(getStage());
+        if (f != null) {
+            scheduledLogFileField.setText(f.getAbsolutePath());
+            appState.scheduledLogFile.set(f.getAbsolutePath());
+            PreferencesUtil.putString("scheduledLogFile", f.getAbsolutePath());
+        }
+    }
+
+    @FXML
+    private void onRegisterTask() {
+        applyScheduleFieldsToState();
+        saveSchedulePrefs();
+
+        String exePath = ScheduledTaskService.getExePath();
+        if (exePath.isBlank()) {
+            setScheduleStatus(false, "Cannot determine EXE path. Ensure you are running the installed app (not the JAR directly).");
+            return;
+        }
+        if (appState.scheduledLogFile.get().isBlank()) {
+            setScheduleStatus(false, "Please select a Log File before registering the task.");
+            return;
+        }
+
+        String time = String.format("%02d:%02d",
+                appState.reportHour.get(), appState.reportMinute.get());
+
+        setScheduleStatus(null, "Registering task...");
+        Task<Void> task = new Task<>() {
+            @Override protected Void call() throws Exception {
+                ScheduledTaskService.registerTask(
+                        exePath, time,
+                        appState.reportWeekdaysOnly.get(),
+                        appState.reportRunAsSystem.get());
+                return null;
+            }
+        };
+        task.setOnSucceeded(e -> Platform.runLater(() -> {
+            String next = ScheduledTaskService.getNextRunTime();
+            String dayStr = appState.reportWeekdaysOnly.get() ? "weekdays" : "daily";
+            setScheduleStatus(true,
+                    "✔ Task REGISTERED — " + dayStr + " at " + time
+                    + (next.isBlank() ? "" : " | Next run: " + next));
+        }));
+        task.setOnFailed(e -> Platform.runLater(() -> {
+            Throwable ex = task.getException();
+            String msg = ex != null ? ex.getMessage() : "Unknown error";
+            if (msg != null && msg.contains("Access is denied")) {
+                setScheduleStatus(false, "Access denied — right-click LogAnalyzerPro and 'Run as Administrator', then register again.");
+            } else {
+                setScheduleStatus(false, "Registration failed: " + msg);
+            }
+        }));
+        Thread t = new Thread(task); t.setDaemon(true); t.start();
+    }
+
+    @FXML
+    private void onUnregisterTask() {
+        setScheduleStatus(null, "Removing task...");
+        Task<Void> task = new Task<>() {
+            @Override protected Void call() throws Exception {
+                ScheduledTaskService.unregisterTask();
+                return null;
+            }
+        };
+        task.setOnSucceeded(e -> Platform.runLater(() ->
+                setScheduleStatus(false, "Task removed from Windows Task Scheduler.")));
+        task.setOnFailed(e -> Platform.runLater(() -> {
+            Throwable ex = task.getException();
+            setScheduleStatus(false, "Remove failed: " + (ex != null ? ex.getMessage() : "Unknown"));
+        }));
+        Thread t = new Thread(task); t.setDaemon(true); t.start();
+    }
+
+    @FXML
+    private void onRunHeadlessNow() {
+        applyScheduleFieldsToState();
+        saveSchedulePrefs();
+        applyEmailFieldsToState();
+        // Also save email settings so headless mode reads latest
+        PreferencesUtil.putString("smtpHost", appState.smtpHost.get());
+        PreferencesUtil.putString("smtpPort", String.valueOf(appState.smtpPort.get()));
+        PreferencesUtil.putString("smtpUser", appState.smtpUser.get());
+        PreferencesUtil.putString("smtpPassword", SecurityUtil.obfuscate(appState.smtpPassword.get()));
+        PreferencesUtil.putString("smtpFrom", appState.smtpFrom.get());
+        PreferencesUtil.putString("emailTo", appState.emailTo.get());
+        PreferencesUtil.putString("emailCc", appState.emailCc.get());
+        PreferencesUtil.putBoolean("emailSsl", appState.emailSslEnabled.get());
+
+        if (appState.scheduledLogFile.get().isBlank()) {
+            setScheduleStatus(false, "Please select a Log File first.");
+            return;
+        }
+
+        setScheduleStatus(null, "Running report now...");
+        Task<Void> task = new Task<>() {
+            @Override protected Void call() throws Exception {
+                com.loganalyzer.HeadlessReportRunner.runInProcess();
+                return null;
+            }
+        };
+        task.setOnSucceeded(e -> Platform.runLater(() ->
+                setScheduleStatus(true, "Report sent successfully.")));
+        task.setOnFailed(e -> Platform.runLater(() -> {
+            Throwable ex = task.getException();
+            setScheduleStatus(false, "Report failed: " + (ex != null ? ex.getMessage() : "Unknown"));
+        }));
+        Thread t = new Thread(task); t.setDaemon(true); t.start();
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -302,22 +450,57 @@ public class SettingsTabController implements Initializable {
         } catch (NumberFormatException ignored) {}
         appState.smtpUser.set(smtpUserField.getText().trim());
         appState.smtpPassword.set(smtpPasswordField.getText());
+        appState.smtpFrom.set(smtpFromField.getText().trim());
         appState.emailTo.set(emailToField.getText().trim());
         appState.emailCc.set(emailCcField.getText().trim());
         appState.emailSslEnabled.set(emailSslCheck.isSelected());
-        appState.emailScheduleHours.set(emailScheduleSpinner.getValue());
+        if (emailScheduleSpinner != null)
+            appState.emailScheduleHours.set(emailScheduleSpinner.getValue());
+    }
+
+    private void applyScheduleFieldsToState() {
+        if (scheduledLogFileField != null)
+            appState.scheduledLogFile.set(scheduledLogFileField.getText().trim());
+        if (reportHourSpinner != null)
+            appState.reportHour.set(reportHourSpinner.getValue());
+        if (reportMinuteSpinner != null)
+            appState.reportMinute.set(reportMinuteSpinner.getValue());
+        if (reportWeekdaysCheck != null)
+            appState.reportWeekdaysOnly.set(reportWeekdaysCheck.isSelected());
+        if (reportRunAsSystemCheck != null)
+            appState.reportRunAsSystem.set(reportRunAsSystemCheck.isSelected());
+    }
+
+    private void saveSchedulePrefs() {
+        PreferencesUtil.putString("scheduledLogFile", appState.scheduledLogFile.get());
+        PreferencesUtil.putInt("reportHour", appState.reportHour.get());
+        PreferencesUtil.putInt("reportMinute", appState.reportMinute.get());
+        PreferencesUtil.putBoolean("reportWeekdaysOnly", appState.reportWeekdaysOnly.get());
+        PreferencesUtil.putBoolean("reportRunAsSystem", appState.reportRunAsSystem.get());
     }
 
     private void updateScheduleStatusLabel() {
         if (scheduleStatusLabel == null) return;
-        if (appState != null && appState.emailScheduleEnabled.get()) {
-            scheduleStatusLabel.setStyle("-fx-text-fill: #16A34A;");
-            scheduleStatusLabel.setText("Scheduled: report every " +
-                    appState.emailScheduleHours.get() + " hour(s).");
+        if (ScheduledTaskService.isTaskRegistered()) {
+            String next = ScheduledTaskService.getNextRunTime();
+            setScheduleStatus(true, "✔ Task REGISTERED" +
+                    (next.isBlank() ? "" : " | Next run: " + next));
         } else {
-            scheduleStatusLabel.setStyle("-fx-text-fill: #64748B;");
-            scheduleStatusLabel.setText("Scheduled reports are disabled.");
+            setScheduleStatus(false, "Task not registered — click 'Register Task' to set up.");
         }
+    }
+
+    /** null = neutral/pending, true = success (green), false = error/info (red/grey) */
+    private void setScheduleStatus(Boolean ok, String msg) {
+        if (scheduleStatusLabel == null) return;
+        if (ok == null) {
+            scheduleStatusLabel.setStyle("-fx-text-fill: #475569;");
+        } else if (ok) {
+            scheduleStatusLabel.setStyle("-fx-text-fill: #16A34A;");
+        } else {
+            scheduleStatusLabel.setStyle("-fx-text-fill: #DC2626;");
+        }
+        scheduleStatusLabel.setText(msg);
     }
 
     private Stage getStage() {
