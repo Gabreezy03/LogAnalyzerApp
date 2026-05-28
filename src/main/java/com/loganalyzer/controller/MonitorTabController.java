@@ -42,6 +42,15 @@ public class MonitorTabController implements Initializable {
     @FXML private TextField rootPathField;
     @FXML private Button scanButton;
 
+    // Live stats banner
+    @FXML private Label monTransCountLabel;
+    @FXML private Label monAvgDurLabel;
+    @FXML private Label monMaxDurLabel;
+    @FXML private Label monErrorCountLabel;
+    @FXML private Label monWarnCountLabel;
+    @FXML private Label monLinesLabel;
+    @FXML private Label monLastUpdatedLabel;
+
     private AppState appState;
     private final MultiDirectoryWatchService watchService = new MultiDirectoryWatchService();
     private static final DateTimeFormatter HH_MM_SS = DateTimeFormatter.ofPattern("HH:mm:ss");
@@ -328,23 +337,41 @@ public class MonitorTabController implements Initializable {
         task.setOnSucceeded(e -> {
             analysisRunning.set(false);
             AnalysisResult result = task.getValue();
-            // Push into shared AppState — Charts and Overview auto-refresh via their listeners
+
+            // Push into shared AppState — Charts tab's 5-second poller and change-
+            // listener will both pick this up and redraw the charts automatically.
             appState.currentResult.set(result);
             appState.allTransactions.setAll(result.transactions);
 
             String time = LocalTime.now().format(HH_MM_SS);
-            String summary = "[" + time + "] ✔ " + file.getName()
+            String logLine = "[" + time + "] ✔ " + file.getName()
                     + " — " + result.transactions.size() + " transactions"
+                    + " | avg " + String.format("%.2f", result.avgSeconds) + "s"
+                    + " | max " + String.format("%.2f", result.maxSeconds) + "s"
                     + " | " + result.errorLineCount + " errors"
+                    + " | " + result.warnLineCount + " warnings"
                     + " | " + String.format("%,d", result.totalLinesRead) + " lines";
             if (result.transactions.isEmpty()) {
-                summary += "  (no matching log pattern found — check Overview tab for format details)";
+                logLine += "  ⚠ No transactions matched — the monitored file may not"
+                        + " contain 'About to process' / 'Finished processing' lines at INFO level";
             }
-            final String logLine = summary;
+            final String finalLogLine = logLine;
+
             Platform.runLater(() -> {
-                appendLog(logLine);
-                statusLabel.setText("Updated — " + result.transactions.size()
-                        + " transactions from " + file.getName() + " at " + time);
+                // Update event log
+                appendLog(finalLogLine);
+                statusLabel.setText("Updated at " + time + " — " + result.transactions.size()
+                        + " transactions | Charts auto-refresh within 5 s");
+
+                // Update live stats banner
+                if (monTransCountLabel  != null) monTransCountLabel.setText(String.valueOf(result.transactions.size()));
+                if (monAvgDurLabel      != null) monAvgDurLabel.setText(result.transactions.isEmpty() ? "—" : String.format("%.2fs", result.avgSeconds));
+                if (monMaxDurLabel      != null) monMaxDurLabel.setText(result.transactions.isEmpty() ? "—" : String.format("%.2fs", result.maxSeconds));
+                if (monErrorCountLabel  != null) monErrorCountLabel.setText(String.valueOf(result.errorLineCount));
+                if (monWarnCountLabel   != null) monWarnCountLabel.setText(String.valueOf(result.warnLineCount));
+                if (monLinesLabel       != null) monLinesLabel.setText(String.format("%,d", result.totalLinesRead));
+                if (monLastUpdatedLabel != null) monLastUpdatedLabel.setText("Last updated: " + time
+                        + (result.sourceFile != null ? "\n" + result.sourceFile.getName() : ""));
             });
         });
 
