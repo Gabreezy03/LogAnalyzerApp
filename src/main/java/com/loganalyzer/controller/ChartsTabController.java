@@ -47,7 +47,7 @@ public class ChartsTabController implements Initializable {
     public void setAppState(AppState appState) {
         this.appState = appState;
 
-        // Listen for result changes (triggered by analysis or live updates)
+        // Listen for result changes (triggered by analysis, live updates, or Monitor auto-analysis)
         appState.currentResult.addListener((obs, oldResult, newResult) -> {
             if (newResult != null) {
                 Platform.runLater(this::refreshCharts);
@@ -58,6 +58,15 @@ public class ChartsTabController implements Initializable {
         appState.allTransactions.addListener((ListChangeListener<TransactionResult>) change -> {
             Platform.runLater(this::refreshSparkline);
         });
+
+        // If a result was already set before this tab was first opened (e.g. the Monitor tab
+        // pushed a result while Charts was still unloaded due to lazy initialisation), render
+        // it immediately — the listener above only fires for *future* changes.
+        if (appState.currentResult.get() != null) {
+            Platform.runLater(this::refreshCharts);
+        } else if (!appState.allTransactions.isEmpty()) {
+            Platform.runLater(this::refreshSparkline);
+        }
     }
 
     @FXML

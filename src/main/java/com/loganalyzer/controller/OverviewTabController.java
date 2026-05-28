@@ -161,6 +161,15 @@ public class OverviewTabController implements Initializable {
     public void setAppState(AppState appState) {
         this.appState = appState;
         this.analyzer = new LogAnalyzer(appState.thresholdConfig);
+
+        // React to results pushed by the Monitor tab's auto-analysis.
+        // Only update if the user hasn't already loaded a file manually in this tab
+        // (selectedFile != null means they made an explicit choice — don't overwrite it).
+        appState.currentResult.addListener((obs, oldResult, newResult) -> {
+            if (newResult != null && selectedFile == null) {
+                Platform.runLater(() -> displayResults(newResult));
+            }
+        });
     }
 
     public void setMainController(MainController mainController) {
